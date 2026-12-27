@@ -1,0 +1,719 @@
+{
+  "project": "NYRVEN",
+  "purpose": "Google Stitch exported UI references; these are design references, not production application source code.",
+  "generated_at_utc": "2026-12-27T09:52:56.336028+00:00",
+  "page_count": 45,
+  "categories": [
+    "admin",
+    "public",
+    "system",
+    "user"
+  ],
+  "pages": [
+    {
+      "id": "access_verification",
+      "title": "Admin Access Verification",
+      "category": "admin",
+      "group": "access",
+      "reference_directory": "admin/access/access_verification",
+      "code_html": "admin/access/access_verification/code.html",
+      "screenshot": "admin/access/access_verification/screen.png",
+      "supporting_images": [
+        "admin/access/access_verification/images/image_1.png"
+      ],
+      "files": [
+        "admin/access/access_verification/code.html",
+        "admin/access/access_verification/images/image_1.png",
+        "admin/access/access_verification/screen.png"
+      ]
+    },
+    {
+      "id": "announcement_management",
+      "title": "Announcement Management",
+      "category": "admin",
+      "group": "content",
+      "reference_directory": "admin/content/announcement_management",
+      "code_html": "admin/content/announcement_management/code.html",
+      "screenshot": "admin/content/announcement_management/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/content/announcement_management/code.html",
+        "admin/content/announcement_management/screen.png"
+      ]
+    },
+    {
+      "id": "changelog_management",
+      "title": "Changelog Management",
+      "category": "admin",
+      "group": "content",
+      "reference_directory": "admin/content/changelog_management",
+      "code_html": "admin/content/changelog_management/code.html",
+      "screenshot": "admin/content/changelog_management/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/content/changelog_management/code.html",
+        "admin/content/changelog_management/screen.png"
+      ]
+    },
+    {
+      "id": "mini_projects_management",
+      "title": "Mini Projects Management",
+      "category": "admin",
+      "group": "content",
+      "reference_directory": "admin/content/mini_projects_management",
+      "code_html": "admin/content/mini_projects_management/code.html",
+      "screenshot": "admin/content/mini_projects_management/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/content/mini_projects_management/code.html",
+        "admin/content/mini_projects_management/screen.png"
+      ]
+    },
+    {
+      "id": "projects_management",
+      "title": "Projects Management",
+      "category": "admin",
+      "group": "content",
+      "reference_directory": "admin/content/projects_management",
+      "code_html": "admin/content/projects_management/code.html",
+      "screenshot": "admin/content/projects_management/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/content/projects_management/code.html",
+        "admin/content/projects_management/screen.png"
+      ]
+    },
+    {
+      "id": "credit_package_custom_pricing_settings",
+      "title": "Credit Package & Custom Pricing Settings",
+      "category": "admin",
+      "group": "credits",
+      "reference_directory": "admin/credits/credit_package_custom_pricing_settings",
+      "code_html": "admin/credits/credit_package_custom_pricing_settings/code.html",
+      "screenshot": "admin/credits/credit_package_custom_pricing_settings/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/credits/credit_package_custom_pricing_settings/code.html",
+        "admin/credits/credit_package_custom_pricing_settings/screen.png"
+      ]
+    },
+    {
+      "id": "daily_reset_queue_cohort_monitor",
+      "title": "Daily Reset Queue & Cohort Monitor",
+      "category": "admin",
+      "group": "credits",
+      "reference_directory": "admin/credits/daily_reset_queue_cohort_monitor",
+      "code_html": "admin/credits/daily_reset_queue_cohort_monitor/code.html",
+      "screenshot": "admin/credits/daily_reset_queue_cohort_monitor/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/credits/daily_reset_queue_cohort_monitor/code.html",
+        "admin/credits/daily_reset_queue_cohort_monitor/screen.png"
+      ]
+    },
+    {
+      "id": "wallet_credit_grant_deduct_dialog",
+      "title": "Wallet Credit Grant / Deduct Dialog",
+      "category": "admin",
+      "group": "credits",
+      "reference_directory": "admin/credits/wallet_credit_grant_deduct_dialog",
+      "code_html": "admin/credits/wallet_credit_grant_deduct_dialog/code.html",
+      "screenshot": "admin/credits/wallet_credit_grant_deduct_dialog/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/credits/wallet_credit_grant_deduct_dialog/code.html",
+        "admin/credits/wallet_credit_grant_deduct_dialog/screen.png"
+      ]
+    },
+    {
+      "id": "analytics_reports",
+      "title": "Admin Analytics & Reports",
+      "category": "admin",
+      "group": "dashboard",
+      "reference_directory": "admin/dashboard/analytics_reports",
+      "code_html": "admin/dashboard/analytics_reports/code.html",
+      "screenshot": "admin/dashboard/analytics_reports/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/dashboard/analytics_reports/code.html",
+        "admin/dashboard/analytics_reports/screen.png"
+      ]
+    },
+    {
+      "id": "control_center_overview",
+      "title": "Admin Control Center Overview",
+      "category": "admin",
+      "group": "dashboard",
+      "reference_directory": "admin/dashboard/control_center_overview",
+      "code_html": "admin/dashboard/control_center_overview/code.html",
+      "screenshot": "admin/dashboard/control_center_overview/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/dashboard/control_center_overview/code.html",
+        "admin/dashboard/control_center_overview/screen.png"
+      ]
+    },
+    {
+      "id": "qris_transactions_payment_reconciliation",
+      "title": "QRIS Transactions & Payment Reconciliation",
+      "category": "admin",
+      "group": "payments",
+      "reference_directory": "admin/payments/qris_transactions_payment_reconciliation",
+      "code_html": "admin/payments/qris_transactions_payment_reconciliation/code.html",
+      "screenshot": "admin/payments/qris_transactions_payment_reconciliation/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/payments/qris_transactions_payment_reconciliation/code.html",
+        "admin/payments/qris_transactions_payment_reconciliation/screen.png"
+      ]
+    },
+    {
+      "id": "webhook_event_log",
+      "title": "Webhook Event Log",
+      "category": "admin",
+      "group": "payments",
+      "reference_directory": "admin/payments/webhook_event_log",
+      "code_html": "admin/payments/webhook_event_log/code.html",
+      "screenshot": "admin/payments/webhook_event_log/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/payments/webhook_event_log/code.html",
+        "admin/payments/webhook_event_log/screen.png"
+      ]
+    },
+    {
+      "id": "audit_log_viewer",
+      "title": "Audit Log Viewer",
+      "category": "admin",
+      "group": "system",
+      "reference_directory": "admin/system/audit_log_viewer",
+      "code_html": "admin/system/audit_log_viewer/code.html",
+      "screenshot": "admin/system/audit_log_viewer/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/system/audit_log_viewer/code.html",
+        "admin/system/audit_log_viewer/screen.png"
+      ]
+    },
+    {
+      "id": "system_settings",
+      "title": "System Settings",
+      "category": "admin",
+      "group": "system",
+      "reference_directory": "admin/system/system_settings",
+      "code_html": "admin/system/system_settings/code.html",
+      "screenshot": "admin/system/system_settings/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/system/system_settings/code.html",
+        "admin/system/system_settings/screen.png"
+      ]
+    },
+    {
+      "id": "tool_operation_monitoring",
+      "title": "Tool Operation Monitoring",
+      "category": "admin",
+      "group": "tools",
+      "reference_directory": "admin/tools/tool_operation_monitoring",
+      "code_html": "admin/tools/tool_operation_monitoring/code.html",
+      "screenshot": "admin/tools/tool_operation_monitoring/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/tools/tool_operation_monitoring/code.html",
+        "admin/tools/tool_operation_monitoring/screen.png"
+      ]
+    },
+    {
+      "id": "useful_tools_pricing",
+      "title": "Useful Tools Pricing",
+      "category": "admin",
+      "group": "tools",
+      "reference_directory": "admin/tools/useful_tools_pricing",
+      "code_html": "admin/tools/useful_tools_pricing/code.html",
+      "screenshot": "admin/tools/useful_tools_pricing/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/tools/useful_tools_pricing/code.html",
+        "admin/tools/useful_tools_pricing/screen.png"
+      ]
+    },
+    {
+      "id": "rank_tier_configuration",
+      "title": "Rank & Tier Configuration",
+      "category": "admin",
+      "group": "users",
+      "reference_directory": "admin/users/rank_tier_configuration",
+      "code_html": "admin/users/rank_tier_configuration/code.html",
+      "screenshot": "admin/users/rank_tier_configuration/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/users/rank_tier_configuration/code.html",
+        "admin/users/rank_tier_configuration/screen.png"
+      ]
+    },
+    {
+      "id": "role_permission_editor",
+      "title": "Role & Permission Editor",
+      "category": "admin",
+      "group": "users",
+      "reference_directory": "admin/users/role_permission_editor",
+      "code_html": "admin/users/role_permission_editor/code.html",
+      "screenshot": "admin/users/role_permission_editor/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/users/role_permission_editor/code.html",
+        "admin/users/role_permission_editor/screen.png"
+      ]
+    },
+    {
+      "id": "user_detail_moderation_drawer",
+      "title": "User Detail & Moderation Drawer",
+      "category": "admin",
+      "group": "users",
+      "reference_directory": "admin/users/user_detail_moderation_drawer",
+      "code_html": "admin/users/user_detail_moderation_drawer/code.html",
+      "screenshot": "admin/users/user_detail_moderation_drawer/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/users/user_detail_moderation_drawer/code.html",
+        "admin/users/user_detail_moderation_drawer/screen.png"
+      ]
+    },
+    {
+      "id": "user_management",
+      "title": "User Management",
+      "category": "admin",
+      "group": "users",
+      "reference_directory": "admin/users/user_management",
+      "code_html": "admin/users/user_management/code.html",
+      "screenshot": "admin/users/user_management/screen.png",
+      "supporting_images": [],
+      "files": [
+        "admin/users/user_management/code.html",
+        "admin/users/user_management/screen.png"
+      ]
+    },
+    {
+      "id": "changelog",
+      "title": "Changelog",
+      "category": "public",
+      "group": "content",
+      "reference_directory": "public/content/changelog",
+      "code_html": "public/content/changelog/code.html",
+      "screenshot": "public/content/changelog/screen.png",
+      "supporting_images": [
+        "public/content/changelog/images/image_1.png"
+      ],
+      "files": [
+        "public/content/changelog/code.html",
+        "public/content/changelog/images/image_1.png",
+        "public/content/changelog/screen.png"
+      ]
+    },
+    {
+      "id": "documentation",
+      "title": "Documentation",
+      "category": "public",
+      "group": "documentation",
+      "reference_directory": "public/documentation",
+      "code_html": "public/documentation/code.html",
+      "screenshot": "public/documentation/screen.png",
+      "supporting_images": [
+        "public/documentation/images/image_1.png"
+      ],
+      "files": [
+        "public/documentation/code.html",
+        "public/documentation/images/image_1.png",
+        "public/documentation/screen.png"
+      ]
+    },
+    {
+      "id": "home",
+      "title": "Home",
+      "category": "public",
+      "group": "home",
+      "reference_directory": "public/home",
+      "code_html": "public/home/code.html",
+      "screenshot": "public/home/screen.png",
+      "supporting_images": [
+        "public/home/images/image_1.png"
+      ],
+      "files": [
+        "public/home/code.html",
+        "public/home/images/image_1.png",
+        "public/home/screen.png"
+      ]
+    },
+    {
+      "id": "license",
+      "title": "License",
+      "category": "public",
+      "group": "legal",
+      "reference_directory": "public/legal/license",
+      "code_html": "public/legal/license/code.html",
+      "screenshot": "public/legal/license/screen.png",
+      "supporting_images": [
+        "public/legal/license/images/image_1.png"
+      ],
+      "files": [
+        "public/legal/license/code.html",
+        "public/legal/license/images/image_1.png",
+        "public/legal/license/screen.png"
+      ]
+    },
+    {
+      "id": "privacy_policy",
+      "title": "Privacy Policy",
+      "category": "public",
+      "group": "legal",
+      "reference_directory": "public/legal/privacy_policy",
+      "code_html": "public/legal/privacy_policy/code.html",
+      "screenshot": "public/legal/privacy_policy/screen.png",
+      "supporting_images": [
+        "public/legal/privacy_policy/images/image_1.png"
+      ],
+      "files": [
+        "public/legal/privacy_policy/code.html",
+        "public/legal/privacy_policy/images/image_1.png",
+        "public/legal/privacy_policy/screen.png"
+      ]
+    },
+    {
+      "id": "terms_of_service",
+      "title": "Terms of Service",
+      "category": "public",
+      "group": "legal",
+      "reference_directory": "public/legal/terms_of_service",
+      "code_html": "public/legal/terms_of_service/code.html",
+      "screenshot": "public/legal/terms_of_service/screen.png",
+      "supporting_images": [
+        "public/legal/terms_of_service/images/image_1.png"
+      ],
+      "files": [
+        "public/legal/terms_of_service/code.html",
+        "public/legal/terms_of_service/images/image_1.png",
+        "public/legal/terms_of_service/screen.png"
+      ]
+    },
+    {
+      "id": "mini_project_detail",
+      "title": "Mini Project Detail",
+      "category": "public",
+      "group": "mini_projects",
+      "reference_directory": "public/mini_projects/mini_project_detail",
+      "code_html": "public/mini_projects/mini_project_detail/code.html",
+      "screenshot": "public/mini_projects/mini_project_detail/screen.png",
+      "supporting_images": [
+        "public/mini_projects/mini_project_detail/images/image_1.png"
+      ],
+      "files": [
+        "public/mini_projects/mini_project_detail/code.html",
+        "public/mini_projects/mini_project_detail/images/image_1.png",
+        "public/mini_projects/mini_project_detail/screen.png"
+      ]
+    },
+    {
+      "id": "about",
+      "title": "About",
+      "category": "public",
+      "group": "pages",
+      "reference_directory": "public/pages/about",
+      "code_html": "public/pages/about/code.html",
+      "screenshot": "public/pages/about/screen.png",
+      "supporting_images": [
+        "public/pages/about/images/image_1.png"
+      ],
+      "files": [
+        "public/pages/about/code.html",
+        "public/pages/about/images/image_1.png",
+        "public/pages/about/screen.png"
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "FAQ",
+      "category": "public",
+      "group": "pages",
+      "reference_directory": "public/pages/faq",
+      "code_html": "public/pages/faq/code.html",
+      "screenshot": "public/pages/faq/screen.png",
+      "supporting_images": [
+        "public/pages/faq/images/image_1.png"
+      ],
+      "files": [
+        "public/pages/faq/code.html",
+        "public/pages/faq/images/image_1.png",
+        "public/pages/faq/screen.png"
+      ]
+    },
+    {
+      "id": "project_detail",
+      "title": "Project Detail",
+      "category": "public",
+      "group": "projects",
+      "reference_directory": "public/projects/project_detail",
+      "code_html": "public/projects/project_detail/code.html",
+      "screenshot": "public/projects/project_detail/screen.png",
+      "supporting_images": [
+        "public/projects/project_detail/images/image_1.png"
+      ],
+      "files": [
+        "public/projects/project_detail/code.html",
+        "public/projects/project_detail/images/image_1.png",
+        "public/projects/project_detail/screen.png"
+      ]
+    },
+    {
+      "id": "report_bug",
+      "title": "Report Bug",
+      "category": "public",
+      "group": "support",
+      "reference_directory": "public/support/report_bug",
+      "code_html": "public/support/report_bug/code.html",
+      "screenshot": "public/support/report_bug/screen.png",
+      "supporting_images": [
+        "public/support/report_bug/images/image_1.png"
+      ],
+      "files": [
+        "public/support/report_bug/code.html",
+        "public/support/report_bug/images/image_1.png",
+        "public/support/report_bug/screen.png"
+      ]
+    },
+    {
+      "id": "splash_screen",
+      "title": "Splash Screen",
+      "category": "system",
+      "group": "splash_screen",
+      "reference_directory": "system/splash_screen",
+      "code_html": "system/splash_screen/code.html",
+      "screenshot": "system/splash_screen/screen.png",
+      "supporting_images": [],
+      "files": [
+        "system/splash_screen/code.html",
+        "system/splash_screen/screen.png"
+      ]
+    },
+    {
+      "id": "account_banned",
+      "title": "Account Banned",
+      "category": "user",
+      "group": "account",
+      "reference_directory": "user/account/account_banned",
+      "code_html": "user/account/account_banned/code.html",
+      "screenshot": "user/account/account_banned/screen.png",
+      "supporting_images": [
+        "user/account/account_banned/images/image_1.png"
+      ],
+      "files": [
+        "user/account/account_banned/code.html",
+        "user/account/account_banned/images/image_1.png",
+        "user/account/account_banned/screen.png"
+      ]
+    },
+    {
+      "id": "account_status",
+      "title": "Account Status",
+      "category": "user",
+      "group": "account",
+      "reference_directory": "user/account/account_status",
+      "code_html": "user/account/account_status/code.html",
+      "screenshot": "user/account/account_status/screen.png",
+      "supporting_images": [
+        "user/account/account_status/images/image_1.png"
+      ],
+      "files": [
+        "user/account/account_status/code.html",
+        "user/account/account_status/images/image_1.png",
+        "user/account/account_status/screen.png"
+      ]
+    },
+    {
+      "id": "create_account",
+      "title": "Create Account",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/create_account",
+      "code_html": "user/auth/create_account/code.html",
+      "screenshot": "user/auth/create_account/screen.png",
+      "supporting_images": [
+        "user/auth/create_account/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/create_account/code.html",
+        "user/auth/create_account/images/image_1.png",
+        "user/auth/create_account/screen.png"
+      ]
+    },
+    {
+      "id": "email_verified",
+      "title": "Email Verified",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/email_verified",
+      "code_html": "user/auth/email_verified/code.html",
+      "screenshot": "user/auth/email_verified/screen.png",
+      "supporting_images": [
+        "user/auth/email_verified/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/email_verified/code.html",
+        "user/auth/email_verified/images/image_1.png",
+        "user/auth/email_verified/screen.png"
+      ]
+    },
+    {
+      "id": "forgot_password",
+      "title": "Forgot Password",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/forgot_password",
+      "code_html": "user/auth/forgot_password/code.html",
+      "screenshot": "user/auth/forgot_password/screen.png",
+      "supporting_images": [
+        "user/auth/forgot_password/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/forgot_password/code.html",
+        "user/auth/forgot_password/images/image_1.png",
+        "user/auth/forgot_password/screen.png"
+      ]
+    },
+    {
+      "id": "reset_password",
+      "title": "Reset Password",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/reset_password",
+      "code_html": "user/auth/reset_password/code.html",
+      "screenshot": "user/auth/reset_password/screen.png",
+      "supporting_images": [
+        "user/auth/reset_password/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/reset_password/code.html",
+        "user/auth/reset_password/images/image_1.png",
+        "user/auth/reset_password/screen.png"
+      ]
+    },
+    {
+      "id": "sign_in",
+      "title": "Sign In",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/sign_in",
+      "code_html": "user/auth/sign_in/code.html",
+      "screenshot": "user/auth/sign_in/screen.png",
+      "supporting_images": [
+        "user/auth/sign_in/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/sign_in/code.html",
+        "user/auth/sign_in/images/image_1.png",
+        "user/auth/sign_in/screen.png"
+      ]
+    },
+    {
+      "id": "verify_email",
+      "title": "Verify Email",
+      "category": "user",
+      "group": "auth",
+      "reference_directory": "user/auth/verify_email",
+      "code_html": "user/auth/verify_email/code.html",
+      "screenshot": "user/auth/verify_email/screen.png",
+      "supporting_images": [
+        "user/auth/verify_email/images/image_1.png"
+      ],
+      "files": [
+        "user/auth/verify_email/code.html",
+        "user/auth/verify_email/images/image_1.png",
+        "user/auth/verify_email/screen.png"
+      ]
+    },
+    {
+      "id": "qris_checkout",
+      "title": "QRIS Checkout",
+      "category": "user",
+      "group": "payments",
+      "reference_directory": "user/payments/qris_checkout",
+      "code_html": "user/payments/qris_checkout/code.html",
+      "screenshot": "user/payments/qris_checkout/screen.png",
+      "supporting_images": [
+        "user/payments/qris_checkout/images/image_1.png"
+      ],
+      "files": [
+        "user/payments/qris_checkout/code.html",
+        "user/payments/qris_checkout/images/image_1.png",
+        "user/payments/qris_checkout/screen.png"
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "Profile",
+      "category": "user",
+      "group": "profile",
+      "reference_directory": "user/profile/profile",
+      "code_html": "user/profile/profile/code.html",
+      "screenshot": "user/profile/profile/screen.png",
+      "supporting_images": [
+        "user/profile/profile/images/image_1.png"
+      ],
+      "files": [
+        "user/profile/profile/code.html",
+        "user/profile/profile/images/image_1.png",
+        "user/profile/profile/screen.png"
+      ]
+    },
+    {
+      "id": "rank_progression",
+      "title": "Rank Progression",
+      "category": "user",
+      "group": "progression",
+      "reference_directory": "user/progression/rank_progression",
+      "code_html": "user/progression/rank_progression/code.html",
+      "screenshot": "user/progression/rank_progression/screen.png",
+      "supporting_images": [
+        "user/progression/rank_progression/images/image_1.png"
+      ],
+      "files": [
+        "user/progression/rank_progression/code.html",
+        "user/progression/rank_progression/images/image_1.png",
+        "user/progression/rank_progression/screen.png"
+      ]
+    },
+    {
+      "id": "buy_credits",
+      "title": "Buy Credits",
+      "category": "user",
+      "group": "wallet",
+      "reference_directory": "user/wallet/buy_credits",
+      "code_html": "user/wallet/buy_credits/code.html",
+      "screenshot": "user/wallet/buy_credits/screen.png",
+      "supporting_images": [
+        "user/wallet/buy_credits/images/image_1.png"
+      ],
+      "files": [
+        "user/wallet/buy_credits/code.html",
+        "user/wallet/buy_credits/images/image_1.png",
+        "user/wallet/buy_credits/screen.png"
+      ]
+    },
+    {
+      "id": "my_wallet",
+      "title": "My Wallet",
+      "category": "user",
+      "group": "wallet",
+      "reference_directory": "user/wallet/my_wallet",
+      "code_html": "user/wallet/my_wallet/code.html",
+      "screenshot": "user/wallet/my_wallet/screen.png",
+      "supporting_images": [
+        "user/wallet/my_wallet/images/image_1.png"
+      ],
+      "files": [
+        "user/wallet/my_wallet/code.html",
+        "user/wallet/my_wallet/images/image_1.png",
+        "user/wallet/my_wallet/screen.png"
+      ]
+    }
+  ]
+}
