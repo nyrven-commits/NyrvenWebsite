@@ -16,9 +16,14 @@ __pycache__/
 firebase-adminsdk*.json
 *service-account*.json
 secrets/
+.dev.vars
+!.dev.vars.example
 
 # Build and temporary output
 dist/
+frontend/dist/
+workers/api/.wrangler-dry-run/
+.wrangler/
 build/
 coverage/
 .cache/
