@@ -1,0 +1,298 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+
+/* Shared NYRVEN container alignment */
+.nyrven-container {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: 18px;
+}
+
+@media (min-width: 640px) {
+  .nyrven-container {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .nyrven-container {
+    padding-inline: 32px;
+  }
+}
+
+/* Shared Rainbow Gradient Border Button Interaction */
+@property --nyrven-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes nyrven-border-spin {
+  0% {
+    --nyrven-angle: 0deg;
+  }
+  100% {
+    --nyrven-angle: 360deg;
+  }
+}
+
+.nyrven-btn,
+.nyrven-primary-btn {
+  position: relative;
+  isolation: isolate;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease-out;
+}
+
+.nyrven-btn::before,
+.nyrven-primary-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--nyrven-angle),
+    #36d7e8,
+    #4f8cff,
+    #9b6bff,
+    #f05ad5,
+    #ff4d6d,
+    #ff9f43,
+    #f6d64a,
+    #45d483,
+    #36d7e8
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nyrven-btn:not(:disabled):hover,
+.nyrven-primary-btn:not(:disabled):hover {
+  background-color: #141414 !important;
+  color: #f4f5f7 !important;
+  border-color: transparent !important;
+}
+
+.nyrven-btn:not(:disabled):hover::before,
+.nyrven-primary-btn:not(:disabled):hover::before {
+  opacity: 1;
+  animation: nyrven-border-spin 2.4s linear infinite;
+}
+
+.nyrven-btn:not(:disabled):active,
+.nyrven-primary-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+html.reduce-motion .nyrven-btn:not(:disabled):hover::before,
+html.reduce-motion .nyrven-primary-btn:not(:disabled):hover::before {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nyrven-btn:not(:disabled):hover::before,
+  .nyrven-primary-btn:not(:disabled):hover::before {
+    animation: none;
+  }
+}
+
+/* Custom Camera Focus Reticle Cursor (Replaces native OS cursor on fine pointers) */
+@media (pointer: fine) {
+  html.nyrven-custom-cursor:not(.reduce-motion),
+  html.nyrven-custom-cursor:not(.reduce-motion) * {
+    cursor: none !important;
+  }
+}
+
+.nyrven-reticle-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 99990;
+  opacity: 0;
+  transition:
+    opacity 150ms ease-out,
+    width 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width, height;
+}
+
+.nyrven-reticle-cursor.is-visible {
+  opacity: 1;
+}
+
+.nyrven-reticle-cursor.is-locked .reticle-dot {
+  opacity: 0;
+  transform: scale(0);
+}
+
+@keyframes nyrven-reticle-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nyrven-reticle-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: center center;
+  animation: nyrven-reticle-spin 6000ms linear infinite;
+  will-change: transform;
+}
+
+.nyrven-reticle-cursor.is-locked .nyrven-reticle-frame {
+  animation: none;
+  transform: rotate(0deg);
+}
+
+.reticle-dot {
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+
+@media (pointer: coarse) {
+  .nyrven-reticle-cursor {
+    display: none !important;
+  }
+}
+
+html.reduce-motion .nyrven-reticle-cursor {
+  display: none !important;
+}
+
+/* Popover entrance animation */
+.nyrven-popover {
+  transform-origin: top right;
+  transition:
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nyrven-popover[data-open='false'] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  pointer-events: none;
+}
+
+.nyrven-popover[data-open='true'] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+html.reduce-motion .nyrven-popover {
+  transition: none;
+}
+
+/* Contextual Shimmer Skeleton */
+@keyframes nyrven-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.nyrven-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: nyrven-shimmer 1.6s linear infinite;
+}
+
+html:not(.dark) .nyrven-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(21, 23, 27, 0.05) 25%,
+    rgba(21, 23, 27, 0.11) 50%,
+    rgba(21, 23, 27, 0.05) 75%
+  );
+  background-size: 200% 100%;
+}
+
+html.reduce-motion .nyrven-shimmer {
+  animation: none;
+}
+
+/* Lightweight GPU-composited Dark / Light Theme Transition (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-vt-fallback,
+html.theme-vt-fallback body {
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#theme-icon {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.theme-transitioning #theme-icon {
+  transform: rotate(180deg) scale(0.9);
+}
+
+html.reduce-motion.theme-vt-fallback,
+html.reduce-motion.theme-vt-fallback body,
+html.reduce-motion #theme-icon {
+  transition: none !important;
+}

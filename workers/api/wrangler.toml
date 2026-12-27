@@ -1,0 +1,32 @@
+# NYRVEN API — Cloudflare Workers Configuration (Phase 1 Scaffold)
+# Do NOT put secrets in this file. Use `.dev.vars` locally and `wrangler secret put <NAME>` in production.
+
+name = "nyrven-api"
+main = "src/index.ts"
+compatibility_date = "2025-02-01"
+
+[vars]
+APP_ENV = ""
+ALLOWED_ORIGINS = ""
+FIREBASE_PROJECT_ID = ""
+BQ_API_URL = ""
+BQ_QRIS_METHOD = ""
+RESET_TIMEZONE = "Asia/Jakarta"
+RESET_COHORT_INTERVAL_MIN = "5"
+
+# Required Worker Secrets (configure via `wrangler secret put <NAME>` or local `.dev.vars`):
+# - FIREBASE_SERVICE_ACCOUNT_JSON
+# - BQ_ACCOUNT_ID
+# - BQ_SECRET_TOKEN
+# - BQ_WEBHOOK_SECRET
+# - IMAGEKIT_PRIVATE_KEY
+# - GAS_EMAIL_WEBHOOK_URL
+# - GAS_EMAIL_SECRET
+# - GUEST_SESSION_SECRET
+# - IP_HASH_SALT
+
+# Scheduled daily reset cohorts (enable in Credits/Reset phase).
+# Cloudflare Cron Triggers always run in UTC: 00:00 WIB (Asia/Jakarta, UTC+7) = 17:00 UTC (previous day).
+# 00:00 UTC = 07:00 WIB. Convert target WIB cohort windows carefully before enabling.
+# [triggers]
+# crons = ["*/5 * * * *"]

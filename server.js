@@ -1,6 +1,8 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patchHomeHtml, patchSplashHtml } from './preview-patches.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -8,6 +10,21 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
+
+// Simple mtime-aware in-memory cache so the 1.3MB patched Home HTML serves instantaneously.
+const htmlCache = new Map();
+function readPatchedHtml(relativePath, patchFn) {
+  const fullPath = path.join(__dirname, relativePath);
+  const stat = fs.statSync(fullPath);
+  const cached = htmlCache.get(fullPath);
+  if (cached && cached.mtimeMs === stat.mtimeMs) {
+    return cached.html;
+  }
+  const raw = fs.readFileSync(fullPath, 'utf8');
+  const html = patchFn(raw);
+  htmlCache.set(fullPath, { mtimeMs: stat.mtimeMs, html });
+  return html;
+}
 
 // Map legacy Google Stitch relative filenames (e.g. ../home-desktop/HomeDesktop.html)
 // to their organized paths under /refs without modifying the original reference files.
@@ -40,7 +57,7 @@ const PAGE_ROUTES = {
   'DocsDesktop.html': '/refs/public/documentation/code.html',
   'FaqDesktop.html': '/refs/public/pages/faq/code.html',
   'ForgotPasswordDesktop.html': '/refs/user/auth/forgot_password/code.html',
-  'HomeDesktop.html': '/refs/public/home/code.html',
+  'HomeDesktop.html': '/home',
   'LicenseDesktop.html': '/refs/public/legal/license/code.html',
   'LoginDesktop.html': '/refs/user/auth/sign_in/code.html',
   'MiniProjectDetailDesktop.html': '/refs/public/mini_projects/mini_project_detail/code.html',
@@ -73,20 +90,43 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve the reference directory and images directly at /refs.
+// Serve the raw reference directory and images directly at /refs (untouched originals).
 app.use('/refs', express.static(path.join(__dirname, 'refs')));
 
-// Direct convenience routes.
-app.get('/home', (_req, res) => res.redirect(302, '/refs/public/home/code.html'));
+// Serve owner-provided brand and support assets from /public/assets at /assets.
+app.use('/assets', express.static(path.join(__dirname, 'public/assets')));
+
+// Live preview routes with runtime fixes applied (keeping /refs originals pristine).
+const sendSplash = (_req, res) => {
+  try {
+    res.type('html').send(readPatchedHtml('refs/system/splash_screen/code.html', patchSplashHtml));
+  } catch {
+    res.status(500).send('Unable to load splash screen.');
+  }
+};
+
+const sendHome = (_req, res) => {
+  try {
+    res.type('html').send(readPatchedHtml('refs/public/home/code.html', patchHomeHtml));
+  } catch {
+    res.status(500).send('Unable to load home screen.');
+  }
+};
+
+// Default preview entry: Splash screen -> smoothly transitions to Home.
+app.get('/', sendSplash);
+app.get('/splash', sendSplash);
+app.get('/home', sendHome);
 app.get('/admin', (_req, res) => res.redirect(302, '/refs/admin/dashboard/control_center_overview/code.html'));
-app.get('/splash', (_req, res) => res.redirect(302, '/refs/system/splash_screen/code.html'));
+
+// Preserved Design Reference Library (kept intact).
+const sendLibrary = (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+};
+app.get('/library', sendLibrary);
+app.get('/refs-library', sendLibrary);
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
-
-// Root entry serves the NYRVEN reference index.
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
 
 app.use((_req, res) => {
   res.status(404).sendFile(path.join(__dirname, 'index.html'));
