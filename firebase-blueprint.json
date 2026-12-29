@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered NYRVEN account profile, verification status, rank tier, and wallet balances.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["password", "google"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "moderator", "admin"]
+        },
+        "tier": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended", "banned"]
+        },
+        "dailyCredits": {
+          "type": "number"
+        },
+        "dailyCap": {
+          "type": "number"
+        },
+        "purchasedCredits": {
+          "type": "number"
+        },
+        "statusReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "suspendedUntil": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "emailVerified",
+        "authProvider",
+        "role",
+        "tier",
+        "status",
+        "dailyCredits",
+        "dailyCap",
+        "purchasedCredits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup registry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "moderator"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "AuthChallenge": {
+      "title": "AuthChallenge",
+      "description": "Server-only hashed OTP challenge and 20-minute resend cooldown tracker.",
+      "type": "object",
+      "properties": {
+        "purpose": {
+          "type": "string",
+          "enum": ["verify_email", "reset_password"]
+        },
+        "emailHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "otpHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "maxAttempts": {
+          "type": "integer"
+        },
+        "expiresAtMs": {
+          "type": "integer"
+        },
+        "nextResendAtMs": {
+          "type": "integer"
+        },
+        "consumed": {
+          "type": "boolean"
+        },
+        "createdAtMs": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "purpose",
+        "emailHash",
+        "otpHash",
+        "attempts",
+        "maxAttempts",
+        "expiresAtMs",
+        "nextResendAtMs",
+        "consumed",
+        "createdAtMs"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profiles, verification states, rank tier, and wallet summary."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authoritative admin UID registry; read/write locked from clients."
+    },
+    "/auth_challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/AuthChallenge" },
+      "description": "Server-managed OTP hashes and 20-minute cooldown state; inaccessible to client SDK."
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { Badge } from '@/components/ui';
 
 export interface AdminNavGroup {
@@ -67,11 +68,7 @@ export function AdminShell({
               {collapsed ? 'menu_open' : 'left_panel_close'}
             </span>
           </button>
-          <img
-            src="/assets/nyrven-logo.png"
-            alt="NYRVEN"
-            className="h-5 w-auto object-contain dark:invert dark:brightness-200"
-          />
+          <BrandLogo className="h-5 w-auto" />
           <span className="hidden font-mono text-[11px] uppercase tracking-wider text-accent-cyan sm:inline">
             Admin Control Center
           </span>

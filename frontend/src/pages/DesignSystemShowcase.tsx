@@ -87,7 +87,6 @@ export function DesignSystemShowcase() {
   const [bioValue, setBioValue] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [adminNav, setAdminNav] = useState('overview');
   const [healthLoading, setHealthLoading] = useState(false);
   const [healthMessage, setHealthMessage] = useState<string | null>(null);
@@ -120,7 +119,7 @@ export function DesignSystemShowcase() {
   };
 
   return (
-    <PublicShell onOpenMenu={() => setMenuOpen(true)} onOpenSearch={() => setDialogOpen(true)}>
+    <PublicShell>
       <div className="nyrven-container space-y-4xl py-3xl">
         {/* Intro */}
         <section className="space-y-lg border-b border-light-border pb-3xl dark:border-dark-border">
@@ -561,34 +560,6 @@ export function DesignSystemShowcase() {
         <p className="text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
           Reusable drawer primitive for site navigation, announcement details, and admin moderation.
         </p>
-      </Drawer>
-
-      <Drawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        subtitle="Navigation"
-        title="NYRVEN"
-      >
-        <nav className="flex flex-col gap-xs">
-          {[
-            { href: '#brand', label: 'Brand Mark Check' },
-            { href: '#controls', label: 'Buttons & Forms' },
-            { href: '#overlays', label: 'Overlays & Feedback' },
-            { href: '#shells', label: 'Layout Shells' },
-          ].map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center justify-between rounded-sm border border-transparent px-md py-sm text-body-md hover:border-light-border hover:bg-light-surface-raised dark:hover:border-dark-border dark:hover:bg-dark-surface-raised"
-            >
-              <span>{link.label}</span>
-              <span className="material-symbols-outlined text-[16px] text-light-text-muted">
-                arrow_forward
-              </span>
-            </a>
-          ))}
-        </nav>
       </Drawer>
     </PublicShell>
   );

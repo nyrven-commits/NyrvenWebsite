@@ -1,4 +1,5 @@
 import { handlePreflight, resolveCorsOrigin } from './middleware/cors';
+import { handleAuthRoutes } from './routes/auth';
 import type { Env } from './types/env';
 import {
   getRequestId,
@@ -61,6 +62,19 @@ export default {
           requestId,
           allowedOrigin
         );
+      }
+
+      if (pathname.startsWith('/api/auth/')) {
+        const authResponse = await handleAuthRoutes(
+          request,
+          env,
+          pathname,
+          requestId,
+          allowedOrigin
+        );
+        if (authResponse) {
+          return authResponse;
+        }
       }
 
       return notFoundResponse(requestId, allowedOrigin);

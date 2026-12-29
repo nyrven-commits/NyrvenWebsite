@@ -8,6 +8,7 @@ export interface Env {
   APP_ENV?: string;
   ALLOWED_ORIGINS?: string;
   FIREBASE_PROJECT_ID?: string;
+  FIREBASE_DATABASE_ID?: string;
   BQ_API_URL?: string;
   BQ_QRIS_METHOD?: string;
   RESET_TIMEZONE?: string;
@@ -15,6 +16,7 @@ export interface Env {
 
   // Secret bindings (never expose to client or commit to repo)
   FIREBASE_SERVICE_ACCOUNT_JSON?: string;
+  OTP_HMAC_SECRET?: string;
   BQ_ACCOUNT_ID?: string;
   BQ_SECRET_TOKEN?: string;
   BQ_WEBHOOK_SECRET?: string;

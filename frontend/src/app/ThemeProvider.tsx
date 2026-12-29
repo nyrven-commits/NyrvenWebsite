@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ReactNode } from 'react';
 import type { ThemeMode } from '@/types/ui';
 
 const THEME_STORAGE_KEY = 'nyrven-theme';
-const TRANSITION_DURATION_MS = 280;
+const TRANSITION_DURATION_MS = 420;
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -24,27 +25,45 @@ function readInitialTheme(): ThemeMode {
   return 'dark';
 }
 
+function commitDomTheme(next: ThemeMode) {
+  const root = document.documentElement;
+  root.classList.toggle('dark', next === 'dark');
+  root.style.colorScheme = next;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readInitialTheme);
+  const themeRef = useRef<ThemeMode>(theme);
+  themeRef.current = theme;
   const timerRef = useRef<number | null>(null);
+  const activeVtRef = useRef<ViewTransition | null>(null);
 
   const applyTheme = useCallback((next: ThemeMode, animate: boolean) => {
     const root = document.documentElement;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const commit = () => {
-      root.classList.toggle('dark', next === 'dark');
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage access errors.
-      }
-    };
 
     if (!animate || root.classList.contains('reduce-motion') || prefersReduced) {
-      commit();
+      flushSync(() => {
+        setThemeState(next);
+      });
+      commitDomTheme(next);
       return;
+    }
+
+    if (activeVtRef.current) {
+      try {
+        activeVtRef.current.skipTransition();
+      } catch {
+        // Ignore already-finished ViewTransitions.
+      }
+      activeVtRef.current = null;
     }
 
     root.classList.add('theme-transitioning');
@@ -55,31 +74,51 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.classList.remove('theme-transitioning');
       root.classList.remove('theme-vt-fallback');
       timerRef.current = null;
-    }, TRANSITION_DURATION_MS);
+    }, TRANSITION_DURATION_MS + 40);
 
     if (typeof document.startViewTransition === 'function') {
-      const transition = document.startViewTransition(commit);
-      transition.ready
-        .then(() => {
-          root.animate(
-            { opacity: [0, 1] },
-            {
-              duration: 280,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              pseudoElement: '::view-transition-new(root)',
-            },
-          );
-        })
-        .catch(() => {});
-      return;
+      try {
+        const transition = document.startViewTransition(() => {
+          flushSync(() => {
+            setThemeState(next);
+          });
+          commitDomTheme(next);
+        });
+        activeVtRef.current = transition;
+        transition.finished
+          .catch(() => {})
+          .finally(() => {
+            if (activeVtRef.current === transition) {
+              activeVtRef.current = null;
+            }
+          });
+        transition.ready
+          .then(() => {
+            root.animate(
+              { opacity: [0, 1] },
+              {
+                duration: TRANSITION_DURATION_MS,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)',
+              },
+            );
+          })
+          .catch(() => {
+            root.classList.add('theme-vt-fallback');
+          });
+        return;
+      } catch {
+        // Fall through cleanly to CSS transition fallback.
+      }
     }
 
     root.classList.add('theme-vt-fallback');
-    commit();
+    setThemeState(next);
+    commitDomTheme(next);
   }, []);
 
   useEffect(() => {
-    applyTheme(theme, false);
+    commitDomTheme(themeRef.current);
     return () => {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
@@ -89,18 +128,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback(
     (next: ThemeMode) => {
-      setThemeState(next);
+      if (next === themeRef.current) return;
       applyTheme(next, true);
     },
     [applyTheme],
   );
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
-      applyTheme(next, true);
-      return next;
-    });
+    const next: ThemeMode = themeRef.current === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
   }, [applyTheme]);
 
   const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);

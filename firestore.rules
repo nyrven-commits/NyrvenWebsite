@@ -1,0 +1,159 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'ramodzofficial@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'email',
+        'displayName',
+        'emailVerified',
+        'authProvider',
+        'role',
+        'tier',
+        'status',
+        'dailyCredits',
+        'dailyCap',
+        'purchasedCredits',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'emailVerified',
+        'authProvider',
+        'role',
+        'tier',
+        'status',
+        'dailyCredits',
+        'dailyCap',
+        'purchasedCredits',
+        'statusReason',
+        'suspendedUntil',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt'
+      ])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+      && data.emailVerified is bool
+      && data.authProvider in ['password', 'google']
+      && data.role in ['user', 'moderator', 'admin']
+      && data.tier is int && data.tier >= 1 && data.tier <= 10
+      && data.status in ['active', 'suspended', 'banned']
+      && data.dailyCredits is number && data.dailyCredits >= 0 && data.dailyCredits <= 1000000
+      && data.dailyCap is number && data.dailyCap >= 0 && data.dailyCap <= 1000000
+      && data.purchasedCredits is number && data.purchasedCredits >= 0 && data.purchasedCredits <= 10000000
+      && (!('statusReason' in data) || (data.statusReason is string && data.statusReason.size() <= 300))
+      && (!('suspendedUntil' in data) || (data.suspendedUntil is string && data.suspendedUntil.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'user'
+        && incoming().tier == 1
+        && incoming().status == 'active'
+        && incoming().dailyCredits == 1000
+        && incoming().dailyCap == 1000
+        && incoming().purchasedCredits == 0
+        && incoming().emailVerified == (request.auth.token.email_verified == true)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && existing().status == 'active'
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().authProvider == existing().authProvider
+            && incoming().role == existing().role
+            && incoming().tier == existing().tier
+            && incoming().status == existing().status
+            && incoming().dailyCredits == existing().dailyCredits
+            && incoming().dailyCap == existing().dailyCap
+            && incoming().purchasedCredits == existing().purchasedCredits
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              incoming().emailVerified == existing().emailVerified ||
+              (isVerifiedEmail() && incoming().emailVerified == true)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoURL',
+              'emailVerified',
+              'lastLoginAt',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /auth_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+  }
+}
