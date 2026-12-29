@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { MotionProvider, useMotion } from '@/app/MotionProvider';
 import { ThemeProvider } from '@/app/ThemeProvider';
 import { ToastProvider } from '@/app/ToastProvider';
@@ -55,6 +55,67 @@ const ForgotPasswordPage = lazy(() =>
 );
 const ResetPasswordPage = lazy(() =>
   import('@/pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
+const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
+const WalletPage = lazy(() => import('@/pages/WalletPage'));
+const BuyCreditsPage = lazy(() => import('@/pages/BuyCreditsPage'));
+const QrisCheckoutPage = lazy(() => import('@/pages/QrisCheckoutPage'));
+const AdminAccessPage = lazy(() => import('@/pages/admin/AdminAccessPage'));
+const AdminOverviewPage = lazy(() => import('@/pages/admin/AdminOverviewPage'));
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
+const AdminTransactionsPage = lazy(() =>
+  import('@/pages/admin/AdminTransactionsPage').then((m) => ({ default: m.AdminTransactionsPage }))
+);
+const AdminWebhooksPage = lazy(() =>
+  import('@/pages/admin/AdminWebhooksPage').then((m) => ({ default: m.AdminWebhooksPage }))
+);
+const AdminPackagesPage = lazy(() =>
+  import('@/pages/admin/AdminPackagesPage').then((m) => ({ default: m.AdminPackagesPage }))
+);
+const AdminDailyResetsPage = lazy(() =>
+  import('@/pages/admin/AdminDailyResetsPage').then((m) => ({ default: m.AdminDailyResetsPage }))
+);
+const AdminToolsPage = lazy(() =>
+  import('@/pages/admin/AdminToolsPage').then((m) => ({ default: m.AdminToolsPage }))
+);
+const AdminAnnouncementsPage = lazy(() =>
+  import('@/pages/admin/AdminAnnouncementsPage').then((m) => ({
+    default: m.AdminAnnouncementsPage,
+  }))
+);
+const AdminProjectsCmsPage = lazy(() =>
+  import('@/pages/admin/AdminProjectsCmsPage').then((m) => ({ default: m.AdminProjectsCmsPage }))
+);
+const AdminMiniProjectsCmsPage = lazy(() =>
+  import('@/pages/admin/AdminMiniProjectsCmsPage').then((m) => ({
+    default: m.AdminMiniProjectsCmsPage,
+  }))
+);
+const AdminChangelogPage = lazy(() =>
+  import('@/pages/admin/AdminChangelogPage').then((m) => ({ default: m.AdminChangelogPage }))
+);
+const AdminRolesPage = lazy(() =>
+  import('@/pages/admin/AdminRolesPage').then((m) => ({ default: m.AdminRolesPage }))
+);
+const AdminAnalyticsPage = lazy(() =>
+  import('@/pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage }))
+);
+const AdminAuditLogsPage = lazy(() =>
+  import('@/pages/admin/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage }))
+);
+const AdminTiersPage = lazy(() =>
+  import('@/pages/admin/AdminTiersPage').then((m) => ({ default: m.AdminTiersPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
+);
+const AdminStagedRoute = lazy(() =>
+  import('@/layouts/AdminShell').then((m) => ({
+    default: function StagedWrapper() {
+      const { section } = useParams<{ section: string }>();
+      return <m.AdminStagedModulePage sectionId={section || ''} />;
+    },
+  })),
 );
 const DesignSystemShowcase = lazy(() =>
   import('@/pages/DesignSystemShowcase').then((m) => ({ default: m.DesignSystemShowcase })),
@@ -188,6 +249,32 @@ function AppShell() {
               <Route path="/email-verified" element={<EmailVerifiedPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/wallet" element={<WalletPage />} />
+              <Route path="/wallet/buy" element={<BuyCreditsPage />} />
+              <Route path="/wallet/checkout" element={<QrisCheckoutPage />} />
+              <Route path="/admin/access" element={<AdminAccessPage />} />
+              <Route path="/admin" element={<AdminOverviewPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/qris" element={<AdminTransactionsPage defaultTab="all" />} />
+              <Route
+                path="/admin/reconciliation"
+                element={<AdminTransactionsPage defaultTab="reconciliation" />}
+              />
+              <Route path="/admin/webhooks" element={<AdminWebhooksPage />} />
+              <Route path="/admin/packages" element={<AdminPackagesPage />} />
+              <Route path="/admin/daily-resets" element={<AdminDailyResetsPage />} />
+              <Route path="/admin/tools" element={<AdminToolsPage />} />
+              <Route path="/admin/announcements" element={<AdminAnnouncementsPage />} />
+              <Route path="/admin/projects" element={<AdminProjectsCmsPage />} />
+              <Route path="/admin/mini-projects" element={<AdminMiniProjectsCmsPage />} />
+              <Route path="/admin/changelog" element={<AdminChangelogPage />} />
+              <Route path="/admin/roles" element={<AdminRolesPage />} />
+              <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+              <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
+              <Route path="/admin/tiers" element={<AdminTiersPage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/:section" element={<AdminStagedRoute />} />
               <Route path="/dev/design-system" element={<DesignSystemShowcase />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

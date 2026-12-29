@@ -5,9 +5,9 @@
   "type": "module",
   "description": "NYRVEN design reference server serving the imported Stitch HTML prototypes.",
   "scripts": {
-    "dev": "npm --prefix frontend run build && node server.js",
-    "start": "npm --prefix frontend run build && node server.js",
-    "build": "node --check server.js",
+    "dev": "sh -c '([ -f frontend/dist/index.html ] || npm --prefix frontend run build) && exec node server.js'",
+    "start": "sh -c '([ -f frontend/dist/index.html ] || npm --prefix frontend run build) && exec node server.js'",
+    "build": "npm --prefix frontend run build && node --check server.js",
     "lint": "node --check server.js"
   },
   "engines": {

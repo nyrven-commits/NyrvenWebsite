@@ -6,3 +6,4 @@ export * from './faq';
 export * from './docs';
 export * from './changelog';
 export * from './stack';
+export * from './tiers';

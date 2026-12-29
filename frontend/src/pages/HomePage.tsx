@@ -12,6 +12,13 @@ import {
 import { MINI_PROJECTS, PROJECTS, TOOLS } from '@/data';
 import type { ToolCategory, WorkStatus } from '@/data';
 import { PublicShell } from '@/layouts';
+import {
+  DEFAULT_TOOL_CATALOG,
+  fetchPublicMiniProjects,
+  fetchPublicProjects,
+  fetchToolCatalogConfig,
+} from '@/services/stage3';
+import type { ToolCatalogEntry } from '@/types/auth';
 
 /* ── 1. README TERMINAL DOCS (exact ref lines, safe React JSX) ───────────── */
 type ReadmeTabKey = 'readme' | 'ecosystem' | 'philosophy';
@@ -608,6 +615,28 @@ export function HomePage() {
   const [showAllProjects, setShowAllProjects] = useState(false);
   const [showAllMini, setShowAllMini] = useState(false);
 
+  // Live Firestore CMS synced collections (static data serves as instant initial state)
+  const [liveProjects, setLiveProjects] = useState(PROJECTS);
+  const [liveMiniProjects, setLiveMiniProjects] = useState(MINI_PROJECTS);
+  const [liveTools, setLiveTools] = useState<ToolCatalogEntry[]>(DEFAULT_TOOL_CATALOG);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      fetchPublicProjects(),
+      fetchPublicMiniProjects(),
+      fetchToolCatalogConfig(),
+    ]).then(([projs, minis, toolCfg]) => {
+      if (!active) return;
+      setLiveProjects(projs);
+      setLiveMiniProjects(minis);
+      setLiveTools(toolCfg.tools);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Useful Tools search/filter/pagination
   const [toolCat, setToolCat] = useState<'all' | ToolCategory>('all');
   const [toolQuery, setToolQuery] = useState('');
@@ -678,21 +707,21 @@ export function HomePage() {
   // Derived Tool counts & list
   const toolCounts = useMemo(() => {
     const counts: Record<'all' | ToolCategory, number> = {
-      all: TOOLS.length,
+      all: liveTools.length,
       image: 0,
       document: 0,
       media: 0,
       developer: 0,
     };
-    TOOLS.forEach((t) => {
+    liveTools.forEach((t) => {
       counts[t.category] += 1;
     });
     return counts;
-  }, []);
+  }, [liveTools]);
 
   const filteredTools = useMemo(() => {
     const q = toolQuery.trim().toLowerCase();
-    return TOOLS.filter((tool) => {
+    return liveTools.filter((tool) => {
       if (toolCat !== 'all' && tool.category !== toolCat) return false;
       if (!q) return true;
       return (
@@ -701,13 +730,13 @@ export function HomePage() {
         tool.category.toLowerCase().includes(q)
       );
     });
-  }, [toolCat, toolQuery]);
+  }, [liveTools, toolCat, toolQuery]);
 
   const visibleTools = filteredTools.slice(0, toolVisibleCount);
   const hasMoreTools = visibleTools.length < filteredTools.length;
 
-  const visibleProjects = showAllProjects ? PROJECTS : PROJECTS.slice(0, 4);
-  const visibleMiniProjects = showAllMini ? MINI_PROJECTS : MINI_PROJECTS.slice(0, 4);
+  const visibleProjects = showAllProjects ? liveProjects : liveProjects.slice(0, 4);
+  const visibleMiniProjects = showAllMini ? liveMiniProjects : liveMiniProjects.slice(0, 4);
   const activeDoc = README_DOCS[readmeTab];
   const activeWin = WIN_TABS[winTab];
   const activeDroid = DROID_TABS[droidTab];
@@ -1121,7 +1150,7 @@ export function HomePage() {
               role="status"
               className="inline-flex items-center justify-center self-start rounded-full border border-light-border bg-light-surface-raised px-md py-xs font-mono text-label-sm tabular-nums text-light-text-secondary dark:border-dark-border dark:bg-dark-surface-raised dark:text-dark-text-secondary md:self-auto"
             >
-              <span>{TOOLS.length} tools in catalogue</span>
+              <span>{liveTools.length || TOOLS.length} tools in catalogue</span>
             </span>
           </div>
 
@@ -1199,11 +1228,19 @@ export function HomePage() {
                       </span>
                     </div>
                     <div>
-                      <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                        {tool.name}
-                      </h3>
+                      <div className="flex items-center justify-between gap-xs">
+                        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                          {tool.name}
+                        </h3>
+                        <span className="shrink-0 font-mono text-[10px] text-accent-cyan">
+                          {tool.creditCost > 0 ? `${tool.creditCost} cr` : 'FREE'}
+                        </span>
+                      </div>
                       <p className="mt-xs font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
                         {tool.description}
+                      </p>
+                      <p className="mt-sm font-mono text-[10px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
+                        {tool.availability.replace('_', ' ')} · {tool.processingMode}
                       </p>
                     </div>
                   </div>

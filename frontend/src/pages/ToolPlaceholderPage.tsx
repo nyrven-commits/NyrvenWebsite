@@ -1,11 +1,40 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge, Card, EmptyState } from '@/components/ui';
-import { getToolBySlug, TOOLS } from '@/data';
 import { PublicShell } from '@/layouts';
+import { DEFAULT_TOOL_CATALOG, fetchToolCatalogConfig } from '@/services/stage3';
+import type { ToolCatalogEntry } from '@/types/auth';
 
 export function ToolPlaceholderPage() {
   const { toolSlug } = useParams<{ toolSlug: string }>();
-  const tool = toolSlug ? getToolBySlug(toolSlug) : undefined;
+  const [tools, setTools] = useState<ToolCatalogEntry[]>(DEFAULT_TOOL_CATALOG);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchToolCatalogConfig()
+      .then((cfg) => {
+        if (active && cfg.tools.length > 0) setTools(cfg.tools);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const tool = toolSlug ? tools.find((t) => t.slug === toolSlug) : undefined;
+
+  if (!tool && !loaded) {
+    return (
+      <PublicShell>
+        <div className="nyrven-container py-4xl font-mono text-body-sm text-light-text-muted dark:text-dark-text-muted">
+          Loading tool rate card...
+        </div>
+      </PublicShell>
+    );
+  }
 
   if (!tool) {
     return (
@@ -30,7 +59,7 @@ export function ToolPlaceholderPage() {
     );
   }
 
-  const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(
+  const related = tools.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(
     0,
     3,
   );
@@ -53,7 +82,12 @@ export function ToolPlaceholderPage() {
         <header className="max-w-2xl space-y-md border-b border-light-border pb-3xl dark:border-dark-border">
           <div className="flex flex-wrap items-center gap-sm">
             <Badge variant="neutral">{tool.category}</Badge>
-            <Badge variant="cyan">Phase 5 Workspace Pending</Badge>
+            <Badge variant="cyan">
+              {tool.availability.replace('_', ' ')} · {tool.processingMode}
+            </Badge>
+            <Badge variant="neutral">
+              {tool.creditCost > 0 ? `${tool.creditCost} credits / run` : 'Free Utility'}
+            </Badge>
           </div>
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-md border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface">
             <span className="material-symbols-outlined text-[26px] text-accent-cyan">{tool.icon}</span>
@@ -67,18 +101,21 @@ export function ToolPlaceholderPage() {
         <Card className="space-y-md p-2xl">
           <div className="flex items-start gap-sm">
             <span className="material-symbols-outlined mt-0.5 text-[22px] text-accent-cyan">
-              construction
+              {tool.availability === 'MAINTENANCE' ? 'engineering' : 'construction'}
             </span>
             <div className="space-y-xs">
               <h2 className="font-headline text-title-md">
-                Interactive workspace arrives in Phase 5
+                {tool.availability === 'MAINTENANCE'
+                  ? 'Tool temporarily paused for maintenance'
+                  : tool.availability === 'AVAILABLE'
+                    ? `${tool.workspaceType} · Ready (${tool.creditCost} credits)`
+                    : 'Interactive workspace arrives in Phase 5'}
               </h2>
               <p className="text-body-sm leading-relaxed text-light-text-secondary dark:text-dark-text-secondary">
                 {tool.processingNote}
               </p>
               <p className="text-body-sm text-light-text-muted dark:text-dark-text-muted">
-                No file upload, processing engine, or credit charge is active on this placeholder
-                route.
+                Rate Card: {tool.creditCost} credits · XP Reward: +{tool.xpReward} XP · Engine: {tool.processingMode}
               </p>
             </div>
           </div>

@@ -13,7 +13,10 @@ interface SearchResult {
 
 const STATIC_PAGES: SearchResult[] = [
   { id: 'page-home', group: 'Pages', title: 'Home', subtitle: 'Studio overview, hero, featured work, and catalog', to: '/', icon: 'home' },
-  { id: 'page-about', group: 'Pages', title: 'About NYRVEN', subtitle: 'Studio philosophy, craft, and approach', to: '/about', icon: 'person' },
+  { id: 'page-profile', group: 'Pages', title: 'My Profile', subtitle: 'Studio identity, rank progression, activity, and security', to: '/profile', icon: 'person' },
+  { id: 'page-wallet', group: 'Pages', title: 'My Wallet', subtitle: 'Daily tier allowance, purchased credits, and ledger', to: '/wallet', icon: 'account_balance_wallet' },
+  { id: 'page-buy-credits', group: 'Pages', title: 'Buy Credits', subtitle: 'Permanent QRIS credit bundles and custom top-up calculator', to: '/wallet/buy', icon: 'qr_code_2' },
+  { id: 'page-about', group: 'Pages', title: 'About NYRVEN', subtitle: 'Studio philosophy, craft, and approach', to: '/about', icon: 'info' },
   { id: 'page-docs', group: 'Pages', title: 'Documentation', subtitle: 'Structured guides and conventions', to: '/docs', icon: 'menu_book' },
   { id: 'page-changelog', group: 'Pages', title: 'Changelog', subtitle: 'Release history and milestone updates', to: '/changelog', icon: 'history' },
   { id: 'page-faq', group: 'Pages', title: 'FAQ', subtitle: 'Answers on tools, accounts, and privacy', to: '/faq', icon: 'help' },

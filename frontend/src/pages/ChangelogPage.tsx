@@ -7,6 +7,7 @@ import { ScrollProgressBar } from '@/components/shared';
 import { PublicShell } from '@/layouts';
 import { CHANGELOG_ENTRIES } from '@/data/changelog';
 import type { ChangelogEntry } from '@/data/types';
+import { fetchPublicChangelog } from '@/services/stage3';
 
 type ChangeTypeFilter = 'all' | 'added' | 'changed' | 'fixed';
 
@@ -65,6 +66,7 @@ export function ChangelogPage() {
 
   usePageMotion(pageRef);
 
+  const [entries, setEntries] = useState<ChangelogEntry[]>(CHANGELOG_ENTRIES);
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<ChangeTypeFilter>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -73,7 +75,19 @@ export function ChangelogPage() {
     return firstId ? new Set([firstId]) : new Set();
   });
 
-  const latestRelease = CHANGELOG_ENTRIES[0];
+  useEffect(() => {
+    let active = true;
+    void fetchPublicChangelog().then((list) => {
+      if (!active || list.length === 0) return;
+      setEntries(list);
+      setOpenIds((prev) => (prev.size === 0 && list[0] ? new Set([list[0].id]) : prev));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const latestRelease = entries[0];
 
   // Keyboard "/" shortcut to focus changelog search input
   useEffect(() => {
@@ -93,7 +107,7 @@ export function ChangelogPage() {
 
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CHANGELOG_ENTRIES.filter((entry) => {
+    return entries.filter((entry) => {
       const { added, changed, fixed } = getEntrySections(entry);
       if (activeFilter !== 'all') {
         const list = entry[activeFilter] ?? [];
@@ -117,7 +131,7 @@ export function ChangelogPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [activeFilter, query]);
+  }, [activeFilter, entries, query]);
 
   const visibleEntries = useMemo(
     () => filteredEntries.slice(0, visibleCount),
@@ -345,7 +359,7 @@ export function ChangelogPage() {
       <section className="border-b border-light-border dark:border-dark-border bg-light-background-elevated dark:bg-dark-background-elevated">
         <div className="nyrven-container py-4xl flex flex-col gap-3xl">
           {/* Toolbar: Search + Change-Type Filter + Expand/Collapse */}
-          {CHANGELOG_ENTRIES.length > 0 && (
+          {entries.length > 0 && (
             <div className="reveal-section flex flex-col gap-lg">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-lg">
                 {/* Search Input */}
@@ -391,7 +405,7 @@ export function ChangelogPage() {
                   <span className="font-mono text-mono-sm text-light-text-muted dark:text-dark-text-muted">
                     {query.trim() || activeFilter !== 'all'
                       ? `${filteredEntries.length} matching ${filteredEntries.length === 1 ? 'release' : 'releases'}`
-                      : `${CHANGELOG_ENTRIES.length} releases`}
+                      : `${entries.length} releases`}
                   </span>
                   <span className="hidden sm:inline-flex items-center gap-1 px-sm py-0.5 rounded-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-mono text-label-sm text-light-text-muted dark:text-dark-text-muted">
                     <kbd>/</kbd> Search
@@ -666,7 +680,7 @@ export function ChangelogPage() {
           )}
 
           {/* NO SEARCH RESULTS STATE */}
-          {CHANGELOG_ENTRIES.length > 0 && filteredEntries.length === 0 && (
+          {entries.length > 0 && filteredEntries.length === 0 && (
             <div className="rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4xl flex flex-col items-center text-center gap-md">
               <span className="w-12 h-12 rounded-md bg-light-background-elevated dark:bg-dark-background-elevated border border-light-border dark:border-dark-border flex items-center justify-center text-light-text-muted dark:text-dark-text-muted">
                 <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
@@ -690,7 +704,7 @@ export function ChangelogPage() {
           )}
 
           {/* CLEAN EMPTY STATE (WHEN NO ENTRIES EXIST) */}
-          {CHANGELOG_ENTRIES.length === 0 && (
+          {entries.length === 0 && (
             <div className="rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border-strong dark:border-dark-border-strong p-5xl flex flex-col items-center text-center gap-lg">
               <span className="w-14 h-14 rounded-md bg-light-background-elevated dark:bg-dark-background-elevated border border-light-border dark:border-dark-border flex items-center justify-center text-accent-cyan">
                 <span className="material-symbols-outlined text-display-md" aria-hidden="true">

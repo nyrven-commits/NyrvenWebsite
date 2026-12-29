@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Registered NYRVEN account profile, verification status, rank tier, and wallet balances.",
+      "description": "Registered NYRVEN account profile, verification status, rank tier, XP progression, and wallet balances.",
       "type": "object",
       "properties": {
         "uid": {
@@ -22,9 +22,13 @@
           "minLength": 2,
           "maxLength": 80
         },
+        "bio": {
+          "type": "string",
+          "maxLength": 500
+        },
         "photoURL": {
           "type": "string",
-          "maxLength": 512
+          "maxLength": 65536
         },
         "emailVerified": {
           "type": "boolean"
@@ -39,6 +43,9 @@
         },
         "tier": {
           "type": "integer"
+        },
+        "xp": {
+          "type": "number"
         },
         "status": {
           "type": "string",
@@ -61,6 +68,10 @@
           "type": "string",
           "maxLength": 64
         },
+        "displayNameChangedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -72,6 +83,12 @@
         "lastLoginAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "lastPurchaseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
         }
       },
       "required": [
@@ -88,6 +105,307 @@
         "purchasedCredits",
         "createdAt",
         "updatedAt"
+      ]
+    },
+    "CreditLedgerEntry": {
+      "title": "CreditLedgerEntry",
+      "description": "Immutable per-user ledger record tracking daily credit spends, refills, refunds, and permanent purchased credit additions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["spend", "purchase", "refill", "refund", "adjustment"]
+        },
+        "walletSource": {
+          "type": "string",
+          "enum": ["daily", "purchased", "mixed", "system"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "toolId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "amountDelta": {
+          "type": "number"
+        },
+        "dailyDelta": {
+          "type": "number"
+        },
+        "purchasedDelta": {
+          "type": "number"
+        },
+        "balanceAfterDaily": {
+          "type": "number"
+        },
+        "balanceAfterPurchased": {
+          "type": "number"
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "type",
+        "walletSource",
+        "title",
+        "amountDelta",
+        "createdAt"
+      ]
+    },
+    "ToolActivityRecord": {
+      "title": "ToolActivityRecord",
+      "description": "Recent tool execution record with status, credit deduction source, and XP reward.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toolId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "toolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "failed", "refunded"]
+        },
+        "creditsUsed": {
+          "type": "number"
+        },
+        "walletSource": {
+          "type": "string",
+          "enum": ["daily", "purchased", "mixed", "unlimited"]
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "toolId",
+        "toolName",
+        "category",
+        "status",
+        "creditsUsed",
+        "walletSource",
+        "createdAt"
+      ]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Purchased permanent credit bundle order history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "creditsAdded": {
+          "type": "number"
+        },
+        "amountIdr": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["qris", "sociabuzz", "paypal", "admin_grant"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid", "pending", "expired", "failed"]
+        },
+        "referenceCode": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "transactionId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "feeAmountIdr": {
+          "type": "number"
+        },
+        "totalAmountIdr": {
+          "type": "number"
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "paidAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reconciledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reconciledBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "providerStatus": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "packageName",
+        "creditsAdded",
+        "amountIdr",
+        "paymentMethod",
+        "status",
+        "createdAt"
+      ]
+    },
+    "UserAnnouncement": {
+      "title": "UserAnnouncement",
+      "description": "Per-user priority announcement and purchase confirmation notification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["gold", "info", "account"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "badgeLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ctaHref": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "priority",
+        "title",
+        "message",
+        "read",
+        "createdAt"
       ]
     },
     "AdminRecord": {
@@ -170,12 +488,366 @@
         "consumed",
         "createdAtMs"
       ]
+    },
+    "ModerationNote": {
+      "title": "ModerationNote",
+      "description": "Internal staff-only moderation note attached to a user profile; never readable by standard users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["admin", "moderator"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["General", "Billing", "Abuse", "Verification"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["internal"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "category",
+        "visibility",
+        "text",
+        "createdAt"
+      ]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable administrative and moderation audit trail entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["admin", "moderator"]
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "CREDIT_GRANT",
+            "CREDIT_DEDUCT",
+            "DAILY_RESET",
+            "XP_ADJUST",
+            "STATUS_SUSPEND",
+            "STATUS_RESTORE",
+            "STATUS_BAN",
+            "STATUS_UNBAN",
+            "ROLE_UPDATE",
+            "MOD_NOTE",
+            "ADMIN_BOOTSTRAP",
+            "PAYMENT_RECONCILE",
+            "WEBHOOK_RETRY",
+            "PRICING_PUBLISH",
+            "RESET_CYCLE_RUN",
+            "TOOL_CONFIG_UPDATE",
+            "TOOL_RUN_REFUND",
+            "ANNOUNCEMENT_PUBLISH",
+            "CMS_PROJECT_SAVE",
+            "CMS_MINI_SAVE",
+            "CMS_CHANGELOG_SAVE",
+            "TIER_CONFIG_UPDATE",
+            "SYSTEM_SETTINGS_UPDATE"
+          ]
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorUid",
+        "actorName",
+        "actorRole",
+        "action",
+        "targetUid",
+        "targetLabel",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "StudioAnnouncement": {
+      "title": "StudioAnnouncement",
+      "description": "Studio-wide or targeted announcement broadcast managed from the Admin Announcements console.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "critical"] },
+        "priority": { "type": "string", "enum": ["gold", "info", "account"] },
+        "audience": { "type": "string", "enum": ["public_and_registered", "all_registered", "tier_range", "specific_user"] },
+        "tierMin": { "type": "integer" },
+        "tierMax": { "type": "integer" },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "badgeLabel": { "type": "string", "maxLength": 40 },
+        "ctaLabel": { "type": "string", "maxLength": 40 },
+        "ctaHref": { "type": "string", "maxLength": 200 },
+        "publishState": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "deliveryCount": { "type": "integer" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "message",
+        "severity",
+        "priority",
+        "audience",
+        "publishState",
+        "deliveryCount",
+        "authorUid",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CmsProject": {
+      "title": "CmsProject",
+      "description": "Published or drafted NYRVEN Project entry synchronized with Home and Project Detail pages.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["ACTIVE", "BETA", "ARCHIVED", "CONCEPT", "ENDED"] },
+        "publishState": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "accent": { "type": "string", "enum": ["cyan", "magenta", "purple", "green", "blue", "orange"] },
+        "externalUrl": { "type": "string", "maxLength": 300 },
+        "updatedAtLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "sortOrder": { "type": "integer" },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 32768 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "name",
+        "version",
+        "status",
+        "publishState",
+        "category",
+        "summary",
+        "icon",
+        "accent",
+        "updatedAtLabel",
+        "payloadJson",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CmsMiniProject": {
+      "title": "CmsMiniProject",
+      "description": "Published or drafted NYRVEN Mini Project record (Section 11.2 compact schema without version).",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["ACTIVE", "BETA", "ARCHIVED", "CONCEPT", "ENDED"] },
+        "publishState": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "externalUrl": { "type": "string", "maxLength": 300 },
+        "updatedAtLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "sortOrder": { "type": "integer" },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 32768 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "name",
+        "tag",
+        "status",
+        "publishState",
+        "summary",
+        "icon",
+        "updatedAtLabel",
+        "payloadJson",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CmsChangelogEntry": {
+      "title": "CmsChangelogEntry",
+      "description": "Published or drafted NYRVEN Changelog release entry synchronized with /changelog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Release", "Improvement", "Fix", "Design", "Infrastructure"] },
+        "tag": { "type": "string", "maxLength": 60 },
+        "highlight": { "type": "boolean" },
+        "publishState": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "sortOrder": { "type": "integer" },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 32768 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "version",
+        "date",
+        "title",
+        "category",
+        "publishState",
+        "summary",
+        "payloadJson",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "User account profiles, verification states, rank tier, and wallet summary."
+      "description": "User account profiles, verification states, rank tier, XP, and wallet summary."
+    },
+    "/users/{userId}/credit_ledger/{txId}": {
+      "schema": { "$ref": "#/entities/CreditLedgerEntry" },
+      "description": "Per-user credit transaction ledger records."
+    },
+    "/users/{userId}/tool_activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ToolActivityRecord" },
+      "description": "Per-user tool execution history and credit consumption logs."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "Per-user permanent credit bundle purchase records."
+    },
+    "/users/{userId}/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/UserAnnouncement" },
+      "description": "Per-user notification and announcement inbox records."
+    },
+    "/users/{userId}/moderation_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/ModerationNote" },
+      "description": "Internal staff-only moderation notes per user."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin & moderator action audit trail."
+    },
+    "/studio_announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/StudioAnnouncement" },
+      "description": "Studio-wide and cohort announcements published by Admin."
+    },
+    "/cms_projects/{slug}": {
+      "schema": { "$ref": "#/entities/CmsProject" },
+      "description": "Studio Projects CMS collection synchronized with Home and Project Detail views."
+    },
+    "/cms_mini_projects/{slug}": {
+      "schema": { "$ref": "#/entities/CmsMiniProject" },
+      "description": "Mini Projects CMS collection synchronized with Home and Mini Project Detail views."
+    },
+    "/cms_changelog/{entryId}": {
+      "schema": { "$ref": "#/entities/CmsChangelogEntry" },
+      "description": "Release notes and changelog CMS entries synchronized with /changelog."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

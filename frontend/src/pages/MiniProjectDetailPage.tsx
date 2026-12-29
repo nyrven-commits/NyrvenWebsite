@@ -4,8 +4,9 @@ import { usePageMotion } from '@/app/usePageMotion';
 import { useToast } from '@/app/ToastProvider';
 import { ScrollProgressBar } from '@/components/shared';
 import { PublicShell } from '@/layouts';
-import { MINI_PROJECTS, getMiniProjectBySlug } from '@/data/miniProjects';
+import { MINI_PROJECTS } from '@/data/miniProjects';
 import type { MiniProjectItem } from '@/data/types';
+import { fetchPublicMiniProjects } from '@/services/stage3';
 import { NotFoundPage } from './NotFoundPage';
 
 const SPECTRAL_HUES = ['#36D7E8', '#4F8CFF', '#9B6BFF', '#F05AD5', '#45D483'];
@@ -88,7 +89,13 @@ function buildMainFunctions(mini: MiniProjectItem): MainFunctionItem[] {
   ];
 }
 
-function MiniProjectDetailView({ mini }: { mini: MiniProjectItem }) {
+function MiniProjectDetailView({
+  mini,
+  allMinis,
+}: {
+  mini: MiniProjectItem;
+  allMinis: MiniProjectItem[];
+}) {
   const pageRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { pushToast } = useToast();
@@ -103,8 +110,8 @@ function MiniProjectDetailView({ mini }: { mini: MiniProjectItem }) {
   const [presetIdx, setPresetIdx] = useState(0);
 
   const mainFunctions = buildMainFunctions(mini);
-  const quickSwitchMinis = MINI_PROJECTS.slice(0, 4);
-  const moreMinis = MINI_PROJECTS.filter((m) => m.slug !== mini.slug).slice(0, 3);
+  const quickSwitchMinis = allMinis.slice(0, 4);
+  const moreMinis = allMinis.filter((m) => m.slug !== mini.slug).slice(0, 3);
   const isActive = mini.status === 'ACTIVE';
 
   const snippetLines = useMemo(() => {
@@ -771,13 +778,40 @@ function MiniProjectDetailView({ mini }: { mini: MiniProjectItem }) {
 
 export function MiniProjectDetailPage() {
   const { slug } = useParams();
-  const mini = slug ? getMiniProjectBySlug(slug) : undefined;
+  const [minis, setMinis] = useState<MiniProjectItem[]>(MINI_PROJECTS);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicMiniProjects()
+      .then((list) => {
+        if (active) setMinis(list);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const mini = slug ? minis.find((m) => m.slug === slug) : undefined;
+
+  if (!mini && !loaded) {
+    return (
+      <PublicShell>
+        <div className="nyrven-container py-4xl font-mono text-body-sm text-light-text-muted dark:text-dark-text-muted">
+          Loading mini project...
+        </div>
+      </PublicShell>
+    );
+  }
 
   if (!mini) {
     return <NotFoundPage />;
   }
 
-  return <MiniProjectDetailView key={mini.slug} mini={mini} />;
+  return <MiniProjectDetailView key={mini.slug} mini={mini} allMinis={minis} />;
 }
 
 export default MiniProjectDetailPage;

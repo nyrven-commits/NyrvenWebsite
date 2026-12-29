@@ -1,11 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/AuthProvider';
 import { useMotion } from '@/app/MotionProvider';
 import { useTheme } from '@/app/ThemeProvider';
 import { BrandLogo, GlobalSearchModal } from '@/components/shared';
 import { TOOLS } from '@/data';
+import { formatWibDateTime } from '@/data/tiers';
+import { resolveEffectiveStaffRole } from '@/services/admin';
+import { fetchPublicStudioAnnouncements } from '@/services/stage3';
+import { fetchSystemSettings } from '@/services/stage4';
+import type { UserAnnouncement } from '@/types/auth';
 
 export interface PublicShellProps {
   children: ReactNode;
@@ -25,6 +30,9 @@ const DRAWER_SECTIONS = [
 ];
 
 const DRAWER_RESOURCES = [
+  { label: 'My Profile', to: '/profile' },
+  { label: 'My Wallet', to: '/wallet' },
+  { label: 'Buy Credits', to: '/wallet/buy' },
   { label: 'Documentation', to: '/docs' },
   { label: 'About Studio', to: '/about' },
   { label: 'FAQ', to: '/faq' },
@@ -38,8 +46,9 @@ const DRAWER_RESOURCES = [
 export function PublicShell({ children, headerRight }: PublicShellProps) {
   const { theme, toggleTheme } = useTheme();
   const { reduceMotion, toggleMotion } = useMotion();
-  const { firebaseUser, userProfile, signOutUser } = useAuth();
+  const { firebaseUser, userProfile, announcements, markAnnouncementRead, signOutUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -52,6 +61,52 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const prevPathRef = useRef<string>(location.pathname);
   const [pageAnimating, setPageAnimating] = useState(false);
+  const [studioBroadcasts, setStudioBroadcasts] = useState<UserAnnouncement[]>([]);
+  const [maintenanceBanner, setMaintenanceBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicStudioAnnouncements(Boolean(firebaseUser)).then((rows) => {
+      if (!active) return;
+      setStudioBroadcasts(
+        rows.map((r) => ({
+          id: r.id,
+          uid: firebaseUser?.uid ?? 'public',
+          priority: r.priority,
+          title: r.title,
+          message: r.message,
+          badgeLabel: r.badgeLabel,
+          ctaLabel: r.ctaLabel,
+          ctaHref: r.ctaHref,
+          read: false,
+          createdAtMs: r.publishedAtMs ?? r.updatedAtMs,
+        }))
+      );
+    });
+    void fetchSystemSettings().then((doc) => {
+      if (!active) return;
+      if (doc.settings.maintenanceMode) {
+        setMaintenanceBanner(
+          doc.settings.maintenanceMessage ||
+            'Scheduled studio maintenance is in progress. Please check back shortly.'
+        );
+      } else {
+        setMaintenanceBanner(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [firebaseUser]);
+
+  const combinedAnnouncements = (() => {
+    const map = new Map<string, UserAnnouncement>();
+    announcements.forEach((a) => map.set(a.id, a));
+    studioBroadcasts.forEach((b) => {
+      if (!map.has(b.id)) map.set(b.id, b);
+    });
+    return Array.from(map.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
+  })();
 
   // Global Cmd/Ctrl + K and Escape shortcuts
   useEffect(() => {
@@ -212,6 +267,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                 userProfile && userProfile.dailyCap > 0
                   ? Math.min(100, Math.round((userProfile.dailyCredits / userProfile.dailyCap) * 100))
                   : 0;
+              const unreadCount = combinedAnnouncements.filter((a) => !a.read).length;
 
               return (
                 <>
@@ -235,7 +291,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                         {isUnlimitedTier
                           ? 'Unlimited'
                           : userProfile
-                            ? userProfile.dailyCredits + userProfile.purchasedCredits
+                            ? (userProfile.dailyCredits + userProfile.purchasedCredits).toLocaleString()
                             : '500'}
                       </span>
                       {!isUnlimitedTier && (
@@ -279,7 +335,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                               {isUnlimitedTier
                                 ? 'Unlimited'
                                 : userProfile
-                                  ? `${userProfile.dailyCredits} / ${userProfile.dailyCap}`
+                                  ? `${userProfile.dailyCredits.toLocaleString()} / ${userProfile.dailyCap.toLocaleString()}`
                                   : '500 / 500'}
                             </span>
                           </div>
@@ -296,27 +352,59 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                               ? 'Unrestricted studio access enabled'
                               : userProfile
                                 ? 'Refills daily at 07:00 WIB'
-                                : 'One-time guest starter balance'}
+                                : 'One-time guest balance · No refill'}
                           </span>
                         </div>
 
-                        <div className="flex flex-col gap-xs rounded border border-light-border bg-light-background-elevated p-md dark:border-dark-border dark:bg-dark-background-elevated">
-                          <span className="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">
-                            Purchased Credits
-                          </span>
-                          <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
-                            {userProfile ? `${userProfile.purchasedCredits} CR` : '0 CR'}
+                        <div className="flex items-center justify-between rounded border border-light-border bg-light-background-elevated p-md dark:border-dark-border dark:bg-dark-background-elevated">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">
+                              Purchased Credits
+                            </span>
+                            <span className="font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted">
+                              Never expires
+                            </span>
+                          </div>
+                          <span className="font-mono text-mono-sm font-medium tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                            {userProfile ? `${userProfile.purchasedCredits.toLocaleString()} CR` : '0 CR'}
                           </span>
                         </div>
                       </div>
 
-                      {!userProfile && (
-                        <Link
-                          to="/login"
-                          className="nyrven-primary-btn inline-flex w-full items-center justify-center rounded bg-light-primary px-lg py-sm font-label text-label-md text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
-                        >
-                          Sign In for Daily Refills
-                        </Link>
+                      {!userProfile ? (
+                        <div className="grid grid-cols-2 gap-sm">
+                          <Link
+                            to="/wallet"
+                            onClick={() => setWalletOpen(false)}
+                            className="nyrven-btn inline-flex items-center justify-center rounded border border-light-border-strong bg-light-surface-raised px-md py-sm font-label text-label-md text-light-on-surface dark:border-dark-border-strong dark:bg-dark-surface-raised dark:text-dark-on-surface"
+                          >
+                            Open Wallet
+                          </Link>
+                          <Link
+                            to="/login"
+                            onClick={() => setWalletOpen(false)}
+                            className="nyrven-primary-btn inline-flex items-center justify-center rounded bg-light-primary px-md py-sm font-label text-label-md text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
+                          >
+                            Sign In
+                          </Link>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-sm">
+                          <Link
+                            to="/wallet"
+                            onClick={() => setWalletOpen(false)}
+                            className="nyrven-btn inline-flex items-center justify-center rounded border border-light-border-strong bg-light-surface-raised px-md py-sm font-label text-label-md text-light-on-surface dark:border-dark-border-strong dark:bg-dark-surface-raised dark:text-dark-on-surface"
+                          >
+                            Open Wallet
+                          </Link>
+                          <Link
+                            to="/wallet/buy"
+                            onClick={() => setWalletOpen(false)}
+                            className="nyrven-primary-btn inline-flex items-center justify-center rounded bg-light-primary px-md py-sm font-label text-label-md text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
+                          >
+                            Buy Credits
+                          </Link>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -325,29 +413,42 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                   <div ref={bellRef} className="relative hidden sm:block">
                     <button
                       type="button"
-                      aria-label="Notifications"
+                      aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
                       aria-expanded={bellOpen}
                       onClick={() => {
                         setBellOpen((prev) => !prev);
                         setWalletOpen(false);
                         setAccountMenuOpen(false);
                       }}
-                      className="nyrven-btn inline-flex h-9 w-9 items-center justify-center rounded border border-light-border bg-light-surface text-light-text-secondary hover:border-light-border-strong hover:bg-light-surface-raised hover:text-light-on-surface dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary dark:hover:border-dark-border-strong dark:hover:bg-dark-surface-raised dark:hover:text-dark-on-surface sm:h-10 sm:w-10"
+                      className="nyrven-btn relative inline-flex h-9 w-9 items-center justify-center rounded border border-light-border bg-light-surface text-light-text-secondary hover:border-light-border-strong hover:bg-light-surface-raised hover:text-light-on-surface dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary dark:hover:border-dark-border-strong dark:hover:bg-dark-surface-raised dark:hover:text-dark-on-surface sm:h-10 sm:w-10"
                     >
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         notifications
                       </span>
+                      {unreadCount > 0 && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-cyan ring-2 ring-light-surface dark:ring-dark-surface"
+                        />
+                      )}
                     </button>
                     <div
                       role="dialog"
                       aria-label="Notifications"
                       data-open={bellOpen ? 'true' : 'false'}
-                      className="nyrven-popover absolute right-0 z-50 mt-2 flex w-72 flex-col gap-sm rounded-md border border-light-border-strong bg-light-surface p-md shadow-2xl dark:border-dark-border-strong dark:bg-dark-surface"
+                      className="nyrven-popover absolute right-0 z-50 mt-2 flex w-80 flex-col gap-sm rounded-md border border-light-border-strong bg-light-surface p-md shadow-2xl dark:border-dark-border-strong dark:bg-dark-surface"
                     >
                       <div className="flex items-center justify-between border-b border-light-border pb-sm dark:border-dark-border">
-                        <span className="font-mono text-mono-sm uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
-                          Announcements
-                        </span>
+                        <div className="flex items-center gap-xs">
+                          <span className="font-mono text-mono-sm uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
+                            Announcements
+                          </span>
+                          {unreadCount > 0 && (
+                            <span className="rounded-sm bg-accent-cyan/15 px-1.5 py-0.5 font-mono text-[10px] text-accent-cyan tabular-nums">
+                              {unreadCount} NEW
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => setBellOpen(false)}
@@ -356,18 +457,82 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                           <span className="material-symbols-outlined text-title-md">close</span>
                         </button>
                       </div>
-                      <p className="py-sm font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
-                        {userProfile
-                          ? `Welcome back, ${userProfile.displayName}! Your account is active on Tier ${userProfile.tier}.`
-                          : 'Sign in to access announcements and daily credit refills.'}
-                      </p>
-                      <Link
-                        to="/changelog"
-                        className="inline-flex items-center gap-xs font-label text-label-md text-accent-cyan hover:underline"
-                      >
-                        <span>View Changelog</span>
-                        <span className="material-symbols-outlined text-body-md">arrow_forward</span>
-                      </Link>
+
+                      {combinedAnnouncements.length > 0 ? (
+                        <div className="flex max-h-64 flex-col gap-xs overflow-y-auto">
+                          {combinedAnnouncements.slice(0, 4).map((item) => {
+                            const isGold = item.priority === 'gold';
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                  if (!item.read && announcements.some((a) => a.id === item.id)) {
+                                    void markAnnouncementRead(item.id);
+                                  }
+                                  setBellOpen(false);
+                                  navigate(
+                                    item.ctaHref ||
+                                      (userProfile ? '/profile#recent-announcements' : '/changelog')
+                                  );
+                                }}
+                                className={`flex flex-col gap-0.5 rounded border p-sm text-left transition-colors ${
+                                  isGold
+                                    ? 'border-warning/40 bg-warning/10 hover:border-warning/60'
+                                    : 'border-light-border bg-light-background-elevated hover:border-light-border-strong dark:border-dark-border dark:bg-dark-background-elevated dark:hover:border-dark-border-strong'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-xs">
+                                  <span className="truncate font-title text-label-md text-light-on-surface dark:text-dark-on-surface">
+                                    {item.title}
+                                  </span>
+                                  {!item.read && (
+                                    <span
+                                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                        isGold ? 'bg-warning' : 'bg-accent-cyan'
+                                      }`}
+                                    />
+                                  )}
+                                </div>
+                                <p className="line-clamp-2 font-body text-label-sm text-light-text-secondary dark:text-dark-text-secondary">
+                                  {item.message}
+                                </p>
+                                <span className="font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted">
+                                  {formatWibDateTime(item.createdAtMs)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="py-sm font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
+                          {userProfile
+                            ? `Welcome back, ${userProfile.displayName}! No new studio announcements right now.`
+                            : 'Sign in to access studio announcements and daily credit refills.'}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between border-t border-light-border pt-sm dark:border-dark-border">
+                        {userProfile ? (
+                          <Link
+                            to="/profile#recent-announcements"
+                            onClick={() => setBellOpen(false)}
+                            className="inline-flex items-center gap-xs font-label text-label-md text-accent-cyan hover:underline"
+                          >
+                            <span>All Announcements</span>
+                            <span className="material-symbols-outlined text-body-md">arrow_forward</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/changelog"
+                            onClick={() => setBellOpen(false)}
+                            className="inline-flex items-center gap-xs font-label text-label-md text-accent-cyan hover:underline"
+                          >
+                            <span>View Changelog</span>
+                            <span className="material-symbols-outlined text-body-md">arrow_forward</span>
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -435,20 +600,128 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                             </Link>
                           )}
 
-                          <button
-                            type="button"
+                          <Link
+                            to="/profile"
                             role="menuitem"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              setWalletOpen(true);
-                            }}
+                            aria-current={location.pathname === '/profile' ? 'page' : undefined}
+                            onClick={() => setAccountMenuOpen(false)}
+                            className={`flex w-full items-center justify-between rounded-sm px-md py-sm font-label text-label-md ${
+                              location.pathname === '/profile'
+                                ? 'bg-light-surface-raised text-accent-cyan dark:bg-dark-surface-raised'
+                                : 'text-light-on-surface hover:bg-light-surface-raised dark:text-dark-on-surface dark:hover:bg-dark-surface-raised'
+                            }`}
+                          >
+                            <span className="flex items-center gap-sm">
+                              <span
+                                className={`material-symbols-outlined text-title-md ${
+                                  location.pathname === '/profile'
+                                    ? 'text-accent-cyan'
+                                    : 'text-light-text-muted dark:text-dark-text-muted'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                person
+                              </span>
+                              <span>Profile</span>
+                            </span>
+                            {location.pathname === '/profile' && (
+                              <span className="font-mono text-label-sm">Current</span>
+                            )}
+                          </Link>
+
+                          <Link
+                            to="/wallet"
+                            role="menuitem"
+                            aria-current={location.pathname === '/wallet' ? 'page' : undefined}
+                            onClick={() => setAccountMenuOpen(false)}
+                            className={`flex w-full items-center justify-between rounded-sm px-md py-sm font-label text-label-md ${
+                              location.pathname === '/wallet'
+                                ? 'bg-light-surface-raised text-accent-cyan dark:bg-dark-surface-raised'
+                                : 'text-light-on-surface hover:bg-light-surface-raised dark:text-dark-on-surface dark:hover:bg-dark-surface-raised'
+                            }`}
+                          >
+                            <span className="flex items-center gap-sm">
+                              <span
+                                className={`material-symbols-outlined text-title-md ${
+                                  location.pathname === '/wallet'
+                                    ? 'text-accent-cyan'
+                                    : 'text-light-text-muted dark:text-dark-text-muted'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                account_balance_wallet
+                              </span>
+                              <span>My Wallet</span>
+                            </span>
+                            {location.pathname === '/wallet' && (
+                              <span className="font-mono text-label-sm">Current</span>
+                            )}
+                          </Link>
+
+                          <Link
+                            to="/profile#recent-announcements"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex w-full items-center justify-between rounded-sm px-md py-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-raised dark:text-dark-on-surface dark:hover:bg-dark-surface-raised"
+                          >
+                            <span className="flex items-center gap-sm">
+                              <span className="material-symbols-outlined text-title-md text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">
+                                notifications
+                              </span>
+                              <span>Announcements</span>
+                            </span>
+                            {unreadCount > 0 && (
+                              <span className="rounded-sm bg-accent-cyan/15 px-1.5 py-0.5 font-mono text-[10px] text-accent-cyan tabular-nums">
+                                {unreadCount}
+                              </span>
+                            )}
+                          </Link>
+
+                          <Link
+                            to="/profile#account-security"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
                             className="flex w-full items-center gap-sm rounded-sm px-md py-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-raised dark:text-dark-on-surface dark:hover:bg-dark-surface-raised"
                           >
                             <span className="material-symbols-outlined text-title-md text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">
-                              account_balance_wallet
+                              manage_accounts
                             </span>
-                            <span>Wallet / Credits</span>
-                          </button>
+                            <span>Account Settings</span>
+                          </Link>
+
+                          <Link
+                            to="/wallet/buy"
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex w-full items-center justify-between rounded-sm px-md py-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-raised dark:text-dark-on-surface dark:hover:bg-dark-surface-raised"
+                          >
+                            <span className="flex items-center gap-sm">
+                              <span className="material-symbols-outlined text-title-md text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">
+                                add_card
+                              </span>
+                              <span>Buy Credits</span>
+                            </span>
+                            {location.pathname === '/wallet/buy' && (
+                              <span className="font-mono text-label-sm">Current</span>
+                            )}
+                          </Link>
+
+                          {resolveEffectiveStaffRole(userProfile, firebaseUser) && (
+                            <Link
+                              to="/admin"
+                              role="menuitem"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="mt-xs flex w-full items-center justify-between rounded-sm border border-accent-cyan/30 bg-accent-cyan/10 px-md py-sm font-label text-label-md text-accent-cyan hover:bg-accent-cyan/20"
+                            >
+                              <span className="flex items-center gap-sm">
+                                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                  admin_panel_settings
+                                </span>
+                                <span>Admin Control Center</span>
+                              </span>
+                              <span className="font-mono text-[10px] uppercase">Staff</span>
+                            </Link>
+                          )}
 
                           <div className="mt-xs border-t border-light-border pt-xs dark:border-dark-border">
                             <button
@@ -495,6 +768,17 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
           </div>
         </div>
       </header>
+
+      {maintenanceBanner && (
+        <div
+          role="status"
+          className="border-b border-warning/40 bg-warning/10 px-lg py-sm text-center text-body-xs text-warning"
+        >
+          <span className="font-mono text-[11px] uppercase tracking-wider">Maintenance</span>
+          <span className="mx-sm opacity-60">·</span>
+          <span>{maintenanceBanner}</span>
+        </div>
+      )}
 
       <main
         id="top"

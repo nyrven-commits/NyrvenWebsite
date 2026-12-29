@@ -6,8 +6,9 @@ import { useToast } from '@/app/ToastProvider';
 import { ScrollProgressBar } from '@/components/shared';
 import { PublicShell } from '@/layouts';
 import { MINI_PROJECTS } from '@/data/miniProjects';
-import { PROJECTS, getProjectBySlug } from '@/data/projects';
-import type { ProjectItem } from '@/data/types';
+import { PROJECTS } from '@/data/projects';
+import type { MiniProjectItem, ProjectItem } from '@/data/types';
+import { fetchPublicMiniProjects, fetchPublicProjects } from '@/services/stage3';
 import { NotFoundPage } from './NotFoundPage';
 
 interface PreviewTabData {
@@ -314,7 +315,15 @@ function buildProjectReleases(project: ProjectItem): ProjectRelease[] {
   ];
 }
 
-function ProjectDetailView({ project }: { project: ProjectItem }) {
+function ProjectDetailView({
+  project,
+  allProjects,
+  allMinis,
+}: {
+  project: ProjectItem;
+  allProjects: ProjectItem[];
+  allMinis: MiniProjectItem[];
+}) {
   const pageRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { reduceMotion } = useMotion();
@@ -345,9 +354,9 @@ function ProjectDetailView({ project }: { project: ProjectItem }) {
   const currentInstall = installTabs.find((t) => t.key === activeInstallTab) ?? installTabs[0];
 
   const moduleNames = ['core.engine', 'asset.index', 'cmd.palette', 'sync.bridge'];
-  const quickSwitchProjects = PROJECTS.slice(0, 4);
-  const companionProjects = PROJECTS.filter((p) => p.slug !== project.slug).slice(0, 2);
-  const featuredMini = MINI_PROJECTS[0];
+  const quickSwitchProjects = allProjects.slice(0, 4);
+  const companionProjects = allProjects.filter((p) => p.slug !== project.slug).slice(0, 2);
+  const featuredMini = allMinis[0] ?? MINI_PROJECTS[0];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1626,13 +1635,43 @@ function ProjectDetailView({ project }: { project: ProjectItem }) {
 
 export function ProjectDetailPage() {
   const { slug } = useParams();
-  const project = slug ? getProjectBySlug(slug) : undefined;
+  const [projects, setProjects] = useState<ProjectItem[]>(PROJECTS);
+  const [minis, setMinis] = useState<MiniProjectItem[]>(MINI_PROJECTS);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([fetchPublicProjects(), fetchPublicMiniProjects()])
+      .then(([pList, mList]) => {
+        if (!active) return;
+        setProjects(pList);
+        setMinis(mList);
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const project = slug ? projects.find((p) => p.slug === slug) : undefined;
+
+  if (!project && !loaded) {
+    return (
+      <PublicShell>
+        <div className="nyrven-container py-4xl font-mono text-body-sm text-light-text-muted dark:text-dark-text-muted">
+          Loading studio project...
+        </div>
+      </PublicShell>
+    );
+  }
 
   if (!project) {
     return <NotFoundPage />;
   }
 
-  return <ProjectDetailView key={project.slug} project={project} />;
+  return <ProjectDetailView key={project.slug} project={project} allProjects={projects} allMinis={minis} />;
 }
 
 export default ProjectDetailPage;

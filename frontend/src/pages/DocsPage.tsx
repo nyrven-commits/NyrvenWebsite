@@ -4,6 +4,8 @@ import { useMotion } from '@/app/MotionProvider';
 import { usePageMotion } from '@/app/usePageMotion';
 import { ScrollProgressBar } from '@/components/shared';
 import { PublicShell } from '@/layouts';
+import { DEFAULT_DOCS_CMS, fetchDocsCmsConfig } from '@/services/stage3';
+import type { DocsCmsConfigDocument } from '@/types/auth';
 
 interface DocSectionMeta {
   id: string;
@@ -115,6 +117,17 @@ export function DocsPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [docsCms, setDocsCms] = useState<DocsCmsConfigDocument>(DEFAULT_DOCS_CMS);
+
+  useEffect(() => {
+    let active = true;
+    void fetchDocsCmsConfig().then((cfg) => {
+      if (active) setDocsCms(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeIndex = useMemo(
     () => Math.max(0, DOC_SECTION_META.findIndex((s) => s.id === activeId)),
@@ -656,6 +669,15 @@ export function DocsPage() {
                   creative experiments, and useful browser-based tools. Everything on the platform
                   is organized so visitors can inspect what each creation does before using it.
                 </p>
+
+                {docsCms.introBannerNote && (
+                  <div className="rounded-md border border-accent-cyan/30 bg-accent-cyan/5 px-lg py-md font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
+                    <span className="mr-xs font-mono text-[11px] uppercase text-accent-cyan">
+                      Studio Note (v{docsCms.version}):
+                    </span>
+                    {docsCms.introBannerNote}
+                  </div>
+                )}
 
                 {/* Compact Static Terminal Identity Accent */}
                 <div className="flex items-center justify-between gap-md rounded-md border border-light-border bg-light-surface px-lg py-md dark:border-dark-border dark:bg-dark-surface">

@@ -1386,5 +1386,180 @@ html.reduce-motion .nyrven-modal-panel {
   animation: nyrven-caret-rb 1.06s steps(1, end) infinite;
 }
 
+/* Wallet chart stacked bars & numeric pop */
+.usage-bar-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
 
+.usage-bar-col:hover .usage-bar-stack {
+  filter: brightness(1.12);
+}
 
+@keyframes nyrven-num-pop-kf {
+  0% {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nyrven-num-pop {
+  animation: nyrven-num-pop-kf 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nyrven-card-hover {
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nyrven-card-hover:hover {
+  border-color: var(--nyrven-border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
+[data-reduce-motion='true'] .usage-bar-stack,
+[data-reduce-motion='true'] .nyrven-num-pop,
+[data-reduce-motion='true'] .nyrven-card-hover,
+[data-reduce-motion='true'] .pkg-card,
+[data-reduce-motion='true'] .qris-scan-line,
+[data-reduce-motion='true'] .qris-success-badge-pop {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+/* Buy Credits package cards */
+.pkg-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pkg-card:hover {
+  transform: translateY(-2px);
+}
+
+.pkg-card:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.pkg-card.is-selected {
+  border-color: #36d7e8 !important;
+  box-shadow: 0 0 0 1px rgba(54, 215, 232, 0.45), 0 10px 28px -12px rgba(54, 215, 232, 0.35);
+}
+
+html.reduce-motion .pkg-card {
+  transition: none !important;
+  transform: none !important;
+}
+
+/* QRIS Checkout scan beam & payment success pop */
+@keyframes nyrven-qr-scan {
+  0%,
+  100% {
+    top: 10px;
+    opacity: 0.72;
+  }
+  50% {
+    top: calc(100% - 12px);
+    opacity: 0.96;
+  }
+}
+
+.qris-scan-line {
+  animation: nyrven-qr-scan 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes nyrven-success-pop {
+  0% {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.qris-success-badge-pop {
+  animation: nyrven-success-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.reduce-motion .qris-scan-line,
+html.reduce-motion .qris-success-badge-pop {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkg-card {
+    transition: none !important;
+    transform: none !important;
+  }
+  .qris-scan-line,
+  .qris-success-badge-pop {
+    animation: none !important;
+  }
+  .panel-enter,
+  .drawer-enter {
+    animation: none !important;
+  }
+}
+
+/* Admin Control Center Panel & Drawer Animations */
+@keyframes nyrven-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-enter {
+  animation: nyrven-panel-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nyrven-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: nyrven-drawer-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.reduce-motion .panel-enter,
+html.reduce-motion .drawer-enter,
+[data-reduce-motion='true'] .panel-enter,
+[data-reduce-motion='true'] .drawer-enter {
+  animation: none !important;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar,
+.table-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb,
+.table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(115, 122, 134, 0.3);
+  border-radius: 3px;
+}
