@@ -404,7 +404,7 @@ function ProjectDetailView({
   };
 
   const handleVisitProject = () => {
-    if (project.externalUrl) {
+    if (project.externalUrl && /^https?:\/\//i.test(project.externalUrl)) {
       window.open(project.externalUrl, '_blank', 'noopener,noreferrer');
       return;
     }

@@ -181,7 +181,7 @@ function MiniProjectDetailView({
   }, [viewerOpen]);
 
   const handleOpenMiniProject = () => {
-    if (mini.externalUrl) {
+    if (mini.externalUrl && /^https?:\/\//i.test(mini.externalUrl)) {
       window.open(mini.externalUrl, '_blank', 'noopener,noreferrer');
       return;
     }

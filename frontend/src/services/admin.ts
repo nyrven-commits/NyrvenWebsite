@@ -41,7 +41,7 @@ import type {
   WebhookMonitoringSettings,
 } from '@/types/auth';
 
-export const OWNER_ADMIN_EMAIL = 'ramodzofficial@gmail.com';
+export const OWNER_ADMIN_EMAIL = 'nyrven.project@gmail.com';
 const ADMIN_GATE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours session gate
 const ADMIN_GATE_STORAGE_PREFIX = 'nyrven_admin_gate_';
 

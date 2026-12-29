@@ -5,6 +5,8 @@ import { usePageMotion } from '@/app/usePageMotion';
 import { useToast } from '@/app/ToastProvider';
 import { ScrollProgressBar } from '@/components/shared';
 import { PublicShell } from '@/layouts';
+import { auth } from '@/lib/firebase';
+import { uploadReportBugScreenshot } from '@/services/imagekit';
 
 const AFFECTED_OPTIONS = [
   { value: 'Home', hint: 'Landing & Overview' },
@@ -77,6 +79,10 @@ export function ReportBugPage() {
     name: string;
     size: number;
     url: string;
+    rawFile?: File;
+    imagekitFileId?: string;
+    imagekitFilePath?: string;
+    storageProvider?: 'imagekit' | 'local_fallback';
   } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -151,7 +157,7 @@ export function ReportBugPage() {
       return;
     }
     const url = URL.createObjectURL(file);
-    setAttachedFile({ name: file.name, size: file.size, url });
+    setAttachedFile({ name: file.name, size: file.size, url, rawFile: file });
     pushToast({ title: 'Screenshot attached', variant: 'success' });
   };
 
@@ -184,7 +190,7 @@ export function ReportBugPage() {
     setIsPreviewReady(false);
   };
 
-  const validateAndSubmit = (e: React.FormEvent) => {
+  const validateAndSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isValidating) return;
 
@@ -217,15 +223,45 @@ export function ReportBugPage() {
     }
 
     setIsValidating(true);
-    setTimeout(() => {
-      setIsValidating(false);
+
+    try {
+      let uploadedPrivately = false;
+      if (attachedFile?.rawFile && !attachedFile.imagekitFilePath && auth.currentUser) {
+        try {
+          const uploadRes = await uploadReportBugScreenshot(attachedFile.rawFile);
+          setAttachedFile((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  imagekitFileId: uploadRes.fileId,
+                  imagekitFilePath: uploadRes.filePath,
+                  storageProvider: uploadRes.provider,
+                }
+              : prev
+          );
+          uploadedPrivately = uploadRes.provider === 'imagekit';
+        } catch (err) {
+          pushToast({
+            title:
+              err instanceof Error
+                ? err.message
+                : 'Screenshot upload to ImageKit failed; keeping local preview.',
+            variant: 'warning',
+          });
+        }
+      }
+
       setIsPreviewReady(true);
       pushToast({
-        title: 'Report validated locally (Phase 2 UI-Only)',
-        variant: 'info',
+        title: uploadedPrivately
+          ? 'Report validated & screenshot stored privately on ImageKit'
+          : 'Report validated locally (preview mode)',
+        variant: uploadedPrivately ? 'success' : 'info',
       });
       window.scrollTo({ top: 180, behavior: reduceMotion ? 'auto' : 'smooth' });
-    }, 350);
+    } finally {
+      setIsValidating(false);
+    }
   };
 
   const handleCopyReportJson = () => {
@@ -240,7 +276,15 @@ export function ReportBugPage() {
       description: description.trim(),
       stepsToReproduce: steps.trim() || null,
       environmentSummary: deviceInfo.trim() || null,
-      attachment: attachedFile ? { name: attachedFile.name, bytes: attachedFile.size } : null,
+      attachment: attachedFile
+        ? {
+            name: attachedFile.name,
+            bytes: attachedFile.size,
+            provider: attachedFile.storageProvider || 'local_fallback',
+            fileId: attachedFile.imagekitFileId || null,
+            filePath: attachedFile.imagekitFilePath || null,
+          }
+        : null,
       validatedAt: new Date().toISOString(),
     };
     navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});

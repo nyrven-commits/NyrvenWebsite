@@ -39,6 +39,25 @@
           if (motion === 'true' || (motion === null && sysReduce)) {
             document.documentElement.classList.add('reduce-motion');
           }
+          if ('scrollRestoration' in window.history) {
+            window.history.scrollRestoration = 'manual';
+          }
+          var preserve = ['/verify-email', '/email-verified', '/reset-password', '/wallet/checkout'];
+          var path = window.location.pathname;
+          var isPreserved = preserve.some(function (p) { return path.indexOf(p) === 0; });
+          var nav = window.performance && window.performance.getEntriesByType
+            ? window.performance.getEntriesByType('navigation')[0]
+            : null;
+          var isReload = (nav && nav.type === 'reload') ||
+            (window.performance && window.performance.navigation && window.performance.navigation.type === 1);
+          if (!isPreserved) {
+            if (isReload && (path !== '/' || window.location.hash !== '')) {
+              window.history.replaceState(null, '', '/');
+            } else if (path === '/' && window.location.hash !== '') {
+              window.history.replaceState(null, '', '/');
+            }
+          }
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         } catch (e) {}
       })();
     </script>

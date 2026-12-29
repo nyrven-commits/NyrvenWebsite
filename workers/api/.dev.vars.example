@@ -1,10 +1,37 @@
-# Local-only secrets for `wrangler dev` (copy to `.dev.vars` and never commit real values)
+# Local-only secrets for `wrangler dev` (salin ke `.dev.vars` dan jangan pernah commit nilai asli)
+
+# --- Firebase Backend (Worker / API) ---
+FIREBASE_PROJECT_ID=
+# Kosongkan atau isi (default) jika pakai database standar Firebase milik sendiri
+FIREBASE_DATABASE_ID=(default)
+# 1 baris JSON utuh dari Firebase Console -> Project Settings -> Service accounts -> Generate new private key
 FIREBASE_SERVICE_ACCOUNT_JSON=
+
+# --- Firebase Web Client (referensi; isi juga di `frontend/.env` dengan prefix VITE_) ---
+FIREBASE_API_KEY=
+FIREBASE_AUTH_DOMAIN=
+FIREBASE_STORAGE_BUCKET=
+FIREBASE_MESSAGING_SENDER_ID=
+FIREBASE_APP_ID=
+
+# --- Worker Runtime & Security ---
+# Contoh: http://localhost:5173,https://domain-kamu.com
+ALLOWED_ORIGINS=
+# Password acak buatan sendiri (64 karakter hex) - buat 2 nilai berbeda
+GUEST_SESSION_SECRET=
+IP_HASH_SALT=
+# Opsional: kunci HMAC khusus OTP (jika kosong, otomatis memakai GUEST_SESSION_SECRET)
+OTP_HMAC_SECRET=
+
+# --- Pembayaran BuatQris ---
 BQ_ACCOUNT_ID=
 BQ_SECRET_TOKEN=
 BQ_WEBHOOK_SECRET=
+
+# --- Media & Email ---
 IMAGEKIT_PRIVATE_KEY=
-GAS_EMAIL_WEBHOOK_URL=https://script.google.com/macros/s/AKfycbwo9Ohpup4-qeOx0rUVSJXFcIOUZEO9azcxjkTIAUvReZiR8saGD9Gea1Hww8GENdkraA/exec
+IMAGEKIT_PUBLIC_KEY=
+IMAGEKIT_URL_ENDPOINT=
+GAS_EMAIL_WEBHOOK_URL=
 GAS_EMAIL_SECRET=
-GUEST_SESSION_SECRET=
-IP_HASH_SALT=
+

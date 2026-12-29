@@ -1,11 +1,33 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../../../firebase-applet-config.json';
+import defaultAppletConfig from '../../../firebase-applet-config.json';
+
+const hasManualFirebaseConfig = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID
+);
+
+const firebaseConfig = hasManualFirebaseConfig
+  ? {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+      authDomain:
+        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+        `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || undefined,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || undefined,
+      appId: import.meta.env.VITE_FIREBASE_APP_ID || undefined,
+      databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || undefined,
+    }
+  : defaultAppletConfig;
+
+const firestoreDatabaseId = hasManualFirebaseConfig
+  ? import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || '(default)'
+  : defaultAppletConfig.firestoreDatabaseId || '(default)';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || '');
+export const db = getFirestore(app, firestoreDatabaseId);
 export const auth = getAuth(app);
 
 export enum OperationType {

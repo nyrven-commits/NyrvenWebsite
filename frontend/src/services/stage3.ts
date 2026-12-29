@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { TOOLS } from '@/data/tools';
+import { DEPRECATED_TOOL_SLUGS, TOOLS } from '@/data/tools';
 import { PROJECTS } from '@/data/projects';
 import { MINI_PROJECTS } from '@/data/miniProjects';
 import { CHANGELOG_ENTRIES } from '@/data/changelog';
@@ -80,6 +80,27 @@ export function sanitizePlainText(input: string, maxLen = 2000): string {
     .replace(/\u0000/g, '')
     .trim()
     .slice(0, maxLen);
+}
+
+export function sanitizeSafeExternalUrl(raw: unknown, maxLen = 300): string | undefined {
+  const trimmed = String(raw ?? '').trim().slice(0, maxLen);
+  if (!trimmed) return undefined;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+export function sanitizeSafeCtaHref(raw: unknown, maxLen = 200): string | undefined {
+  const trimmed = String(raw ?? '').trim().slice(0, maxLen);
+  if (!trimmed) return undefined;
+  if (trimmed === '/' || /^\/[^/]/.test(trimmed)) return trimmed;
+  return sanitizeSafeExternalUrl(trimmed, maxLen);
 }
 
 export function toFirestoreId(input: string, fallbackPrefix = 'item'): string {
@@ -172,10 +193,43 @@ export async function fetchToolCatalogConfig(): Promise<ToolCatalogConfigDocumen
     const parsed = JSON.parse(String(data.payloadJson ?? '{}')) as {
       tools?: ToolCatalogEntry[];
     };
-    const tools = Array.isArray(parsed.tools) && parsed.tools.length > 0 ? parsed.tools : DEFAULT_TOOL_CATALOG;
+    const saved = Array.isArray(parsed.tools) ? parsed.tools : [];
+    if (saved.length === 0) {
+      return {
+        version: Number(data.version ?? 1),
+        tools: DEFAULT_TOOL_CATALOG,
+        updatedBy: data.updatedBy ? String(data.updatedBy) : undefined,
+        updatedByUid: data.updatedByUid ? String(data.updatedByUid) : undefined,
+        updatedAtMs: toMillis(data.updatedAt),
+      };
+    }
+
+    const overrideMap = new Map<string, ToolCatalogEntry>();
+    for (const item of saved) {
+      if (item && typeof item.slug === 'string' && !DEPRECATED_TOOL_SLUGS.has(item.slug)) {
+        overrideMap.set(item.slug, item);
+      }
+    }
+
+    const merged: ToolCatalogEntry[] = DEFAULT_TOOL_CATALOG.map((base) => {
+      const override = overrideMap.get(base.slug);
+      if (!override) return base;
+      overrideMap.delete(base.slug);
+      return {
+        ...base,
+        ...override,
+        slug: base.slug,
+      };
+    });
+
+    // Preserve any custom admin-created tools not in the default catalog
+    overrideMap.forEach((customTool) => {
+      merged.push(customTool);
+    });
+
     return {
       version: Number(data.version ?? 1),
-      tools,
+      tools: merged,
       updatedBy: data.updatedBy ? String(data.updatedBy) : undefined,
       updatedByUid: data.updatedByUid ? String(data.updatedByUid) : undefined,
       updatedAtMs: toMillis(data.updatedAt),
@@ -545,7 +599,7 @@ export async function saveAndBroadcastAnnouncement(params: {
           message: cleanMessage.slice(0, 600),
           ...(params.badgeLabel ? { badgeLabel: sanitizePlainText(params.badgeLabel, 40) } : {}),
           ...(params.ctaLabel ? { ctaLabel: sanitizePlainText(params.ctaLabel, 40) } : {}),
-          ...(params.ctaHref ? { ctaHref: sanitizePlainText(params.ctaHref, 200) } : {}),
+          ...(sanitizeSafeCtaHref(params.ctaHref) ? { ctaHref: sanitizeSafeCtaHref(params.ctaHref) } : {}),
           read: false,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -574,7 +628,7 @@ export async function saveAndBroadcastAnnouncement(params: {
       : {}),
     ...(params.badgeLabel ? { badgeLabel: sanitizePlainText(params.badgeLabel, 40) } : {}),
     ...(params.ctaLabel ? { ctaLabel: sanitizePlainText(params.ctaLabel, 40) } : {}),
-    ...(params.ctaHref ? { ctaHref: sanitizePlainText(params.ctaHref, 200) } : {}),
+    ...(sanitizeSafeCtaHref(params.ctaHref) ? { ctaHref: sanitizeSafeCtaHref(params.ctaHref) } : {}),
     publishState: params.publishState,
     deliveryCount: finalDeliveryCount,
     authorUid: existingSnap.exists() ? String(existingSnap.data().authorUid) : params.adminProfile.uid,
@@ -721,7 +775,7 @@ function hydrateCmsProject(docId: string, d: Record<string, unknown>): CmsProjec
     features: Array.isArray(extra.features) ? extra.features.map(String) : [],
     stack: Array.isArray(extra.stack) ? extra.stack.map(String) : [],
     usageSteps: Array.isArray(extra.usageSteps) ? extra.usageSteps : [],
-    externalUrl: d.externalUrl ? String(d.externalUrl) : null,
+    externalUrl: sanitizeSafeExternalUrl(d.externalUrl) ?? null,
     icon: String(d.icon ?? 'deployed_code'),
     accent: (d.accent as ProjectItem['accent']) ?? 'cyan',
     updatedAt: String(d.updatedAtLabel ?? 'Dec 2026'),
@@ -796,8 +850,8 @@ export async function saveCmsProject(params: {
     summary: sanitizePlainText(params.project.summary || cleanName, 400) || cleanName,
     icon: sanitizePlainText(params.project.icon || 'deployed_code', 64) || 'deployed_code',
     accent: params.project.accent || 'cyan',
-    ...(params.project.externalUrl
-      ? { externalUrl: sanitizePlainText(params.project.externalUrl, 300) }
+    ...(sanitizeSafeExternalUrl(params.project.externalUrl)
+      ? { externalUrl: sanitizeSafeExternalUrl(params.project.externalUrl) }
       : {}),
     updatedAtLabel: sanitizePlainText(params.project.updatedAt || 'Dec 2026', 40) || 'Dec 2026',
     sortOrder: Math.max(0, Math.min(10000, Math.round(params.sortOrder ?? 100))),
@@ -979,7 +1033,7 @@ function hydrateCmsMiniProject(docId: string, d: Record<string, unknown>): CmsMi
     whyItExists: String(extra.whyItExists ?? d.summary ?? ''),
     howToUse: Array.isArray(extra.howToUse) ? extra.howToUse.map(String) : [],
     stack: Array.isArray(extra.stack) ? extra.stack.map(String) : [],
-    externalUrl: d.externalUrl ? String(d.externalUrl) : null,
+    externalUrl: sanitizeSafeExternalUrl(d.externalUrl) ?? null,
     icon: String(d.icon ?? 'science'),
     updatedAt: String(d.updatedAtLabel ?? 'Dec 2026'),
     sortOrder: Number(d.sortOrder ?? 100),
@@ -1045,8 +1099,8 @@ export async function saveCmsMiniProject(params: {
     publishState: params.publishState,
     summary: sanitizePlainText(params.mini.summary || cleanName, 400) || cleanName,
     icon: sanitizePlainText(params.mini.icon || 'science', 64) || 'science',
-    ...(params.mini.externalUrl
-      ? { externalUrl: sanitizePlainText(params.mini.externalUrl, 300) }
+    ...(sanitizeSafeExternalUrl(params.mini.externalUrl)
+      ? { externalUrl: sanitizeSafeExternalUrl(params.mini.externalUrl) }
       : {}),
     updatedAtLabel: sanitizePlainText(params.mini.updatedAt || 'Dec 2026', 40) || 'Dec 2026',
     sortOrder: Math.max(0, Math.min(10000, Math.round(params.sortOrder ?? 100))),

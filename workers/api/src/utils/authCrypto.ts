@@ -111,17 +111,22 @@ export function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+let ephemeralOtpSecret: string | null = null;
+
 export function resolveOtpSecret(env: Env): string {
-  return (
-    env.OTP_HMAC_SECRET ||
-    env.GUEST_SESSION_SECRET ||
-    `${env.FIREBASE_PROJECT_ID || 'nyrven'}-auth-otp-dev-secret`
-  );
+  if (env.OTP_HMAC_SECRET) return env.OTP_HMAC_SECRET;
+  if (env.GUEST_SESSION_SECRET) return env.GUEST_SESSION_SECRET;
+  if (!ephemeralOtpSecret) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    ephemeralOtpSecret = uint8ArrayToHex(bytes);
+  }
+  return ephemeralOtpSecret;
 }
 
-async function fetchFirebaseJwks(): Promise<JsonWebKey[]> {
+async function fetchFirebaseJwks(forceRefresh = false): Promise<JsonWebKey[]> {
   const now = Date.now();
-  if (jwkCache && jwkCache.expiresAtMs > now) {
+  if (!forceRefresh && jwkCache && jwkCache.expiresAtMs > now) {
     return jwkCache.keys;
   }
 
@@ -183,19 +188,26 @@ export async function verifyFirebaseIdToken(
   if (claims.iat && claims.iat > nowSec + 300) {
     throw new Error('Authorization token issued in the future.');
   }
-  if (projectId) {
-    if (claims.aud !== projectId) {
-      throw new Error('Authorization token audience mismatch.');
-    }
-    if (claims.iss !== `https://securetoken.google.com/${projectId}`) {
-      throw new Error('Authorization token issuer mismatch.');
-    }
+  if (!projectId) {
+    throw new Error('Server auth audience is not configured.');
+  }
+  if (claims.aud !== projectId) {
+    throw new Error('Authorization token audience mismatch.');
+  }
+  if (claims.iss !== `https://securetoken.google.com/${projectId}`) {
+    throw new Error('Authorization token issuer mismatch.');
   }
 
-  const keys = await fetchFirebaseJwks();
-  const matchingKey = keys.find(
+  let keys = await fetchFirebaseJwks();
+  let matchingKey = keys.find(
     (k) => (k as JsonWebKey & { kid?: string }).kid === headerJson.kid
   );
+  if (!matchingKey) {
+    keys = await fetchFirebaseJwks(true);
+    matchingKey = keys.find(
+      (k) => (k as JsonWebKey & { kid?: string }).kid === headerJson.kid
+    );
+  }
   if (!matchingKey) {
     throw new Error('Signing key not found.');
   }

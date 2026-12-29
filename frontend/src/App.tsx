@@ -124,18 +124,68 @@ const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
 
-function ScrollManager() {
-  const { pathname, hash } = useLocation();
+function scrollToTopInstant() {
+  try {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  } catch {
+    window.scrollTo(0, 0);
+  }
+}
+
+function ScrollManager({ splashPhase }: { splashPhase: SplashPhase }) {
+  const { pathname, hash, key } = useLocation();
   const { reduceMotion } = useMotion();
 
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    const onPageShow = () => {
+      if (!window.location.hash || window.location.pathname === '/') {
+        scrollToTopInstant();
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  // Keep viewport strictly at top while SplashScreen is playing and as it hands off.
+  useEffect(() => {
+    if (splashPhase === 'active' || splashPhase === 'leaving') {
+      scrollToTopInstant();
+      const raf = window.requestAnimationFrame(scrollToTopInstant);
+      return () => window.cancelAnimationFrame(raf);
+    }
+    return undefined;
+  }, [splashPhase]);
+
+  useEffect(() => {
+    // Ignore any stale initial URL hash on '/' during fresh load/reload (before in-app navigation).
+    if (pathname === '/' && (splashPhase !== 'done' || key === 'default') && hash) {
+      window.history.replaceState(null, '', '/');
+      scrollToTopInstant();
+      return undefined;
+    }
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const behavior: ScrollBehavior = reduceMotion || prefersReduced ? 'auto' : 'smooth';
 
     if (!hash) {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      scrollToTopInstant();
+      const raf = window.requestAnimationFrame(scrollToTopInstant);
+      const t = window.setTimeout(scrollToTopInstant, 60);
+      return () => {
+        window.cancelAnimationFrame(raf);
+        window.clearTimeout(t);
+      };
+    }
+
+    if (splashPhase !== 'done') {
       return undefined;
     }
 
@@ -188,7 +238,7 @@ function ScrollManager() {
       observer?.disconnect();
       if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
     };
-  }, [pathname, hash, reduceMotion]);
+  }, [pathname, hash, key, reduceMotion, splashPhase]);
 
   return null;
 }
@@ -227,7 +277,7 @@ function AppShell() {
       <AuthProvider>
         <ReticleCursor />
         <SplashScreen onPhaseChange={setSplashPhase} />
-        <ScrollManager />
+        <ScrollManager splashPhase={splashPhase} />
         <div className={appRevealClass}>
           <Suspense fallback={<PageFallback />}>
             <Routes>

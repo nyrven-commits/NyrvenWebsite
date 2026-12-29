@@ -179,6 +179,11 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
           {/* Brand */}
           <Link
             to="/"
+            onClick={() => {
+              if (location.pathname === '/') {
+                window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+              }
+            }}
             className="flex shrink-0 items-center gap-md rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan"
           >
             <BrandLogo className="h-7 w-auto object-contain" />
@@ -471,10 +476,16 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
                                     void markAnnouncementRead(item.id);
                                   }
                                   setBellOpen(false);
-                                  navigate(
-                                    item.ctaHref ||
-                                      (userProfile ? '/profile#recent-announcements' : '/changelog')
-                                  );
+                                  const href = item.ctaHref?.trim() || '';
+                                  if (/^https?:\/\//i.test(href)) {
+                                    window.open(href, '_blank', 'noopener,noreferrer');
+                                  } else if (href === '/' || /^\/[^/]/.test(href)) {
+                                    navigate(href);
+                                  } else {
+                                    navigate(
+                                      userProfile ? '/profile#recent-announcements' : '/changelog'
+                                    );
+                                  }
                                 }}
                                 className={`flex flex-col gap-0.5 rounded border p-sm text-left transition-colors ${
                                   isGold

@@ -94,6 +94,16 @@ export function SplashScreen({ onPhaseChange }: SplashScreenProps) {
       return;
     }
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    try {
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    } catch {
+      window.scrollTo(0, 0);
+    }
+
     if (!hasFinishedRef.current) {
       onPhaseChangeRef.current?.('active');
     }
@@ -120,6 +130,7 @@ export function SplashScreen({ onPhaseChange }: SplashScreenProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.cancelAnimationFrame(raf1);
       window.clearTimeout(holdTimer);
       window.removeEventListener('keydown', onKeyDown);

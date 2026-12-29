@@ -31,10 +31,38 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isVerifiedOwnerEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'nyrven.project@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isSafePhotoUrl(url) {
+      return url == ''
+        || url.matches('^https://.*')
+        || url.matches('^http://.*')
+        || url.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isSafeExternalUrl(url) {
+      return url == ''
+        || url.matches('^https://.*')
+        || url.matches('^http://.*');
+    }
+
+    function isSafeCtaHref(href) {
+      return href == ''
+        || href.matches('^/[^/].*')
+        || href == '/'
+        || href.matches('^https://.*')
+        || href.matches('^http://.*');
+    }
+
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        (request.auth.token.email == 'ramodzofficial@gmail.com' && request.auth.token.email_verified == true)
+        isVerifiedOwnerEmail()
       );
     }
 
@@ -94,7 +122,7 @@ service cloud.firestore {
       && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
       && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
       && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
-      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 65536))
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 65536 && isSafePhotoUrl(data.photoURL)))
       && data.emailVerified is bool
       && data.authProvider in ['password', 'google']
       && data.role in ['user', 'moderator', 'admin']
@@ -278,7 +306,7 @@ service cloud.firestore {
       && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
       && (!('badgeLabel' in data) || (data.badgeLabel is string && data.badgeLabel.size() <= 40))
       && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
-      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200))
+      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200 && isSafeCtaHref(data.ctaHref)))
       && data.read is bool
       && data.createdAt is timestamp
       && (!('updatedAt' in data) || data.updatedAt is timestamp);
@@ -452,7 +480,7 @@ service cloud.firestore {
       && (!('targetUid' in data) || (data.targetUid is string && data.targetUid.size() <= 128))
       && (!('badgeLabel' in data) || (data.badgeLabel is string && data.badgeLabel.size() <= 40))
       && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
-      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200))
+      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200 && isSafeCtaHref(data.ctaHref)))
       && data.publishState in ['Draft', 'Published', 'Archived']
       && data.deliveryCount is int && data.deliveryCount >= 0 && data.deliveryCount <= 1000000
       && isValidId(data.authorUid)
@@ -509,7 +537,7 @@ service cloud.firestore {
       && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
       && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 64
       && data.accent in ['cyan', 'magenta', 'purple', 'green', 'blue', 'orange']
-      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300))
+      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300 && isSafeExternalUrl(data.externalUrl)))
       && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 1 && data.updatedAtLabel.size() <= 40
       && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000))
       && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 32768
@@ -561,7 +589,7 @@ service cloud.firestore {
       && data.publishState in ['Draft', 'Published', 'Archived']
       && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
       && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 64
-      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300))
+      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300 && isSafeExternalUrl(data.externalUrl)))
       && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 1 && data.updatedAtLabel.size() <= 40
       && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000))
       && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 32768
@@ -764,9 +792,12 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserProfile(incoming())
         && incoming().uid == userId
-        && incoming().email == request.auth.token.email
-        && incoming().role == 'user'
-        && incoming().tier == 1
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && (
+          (incoming().role == 'user' && incoming().tier == 1) ||
+          (isVerifiedOwnerEmail() && incoming().role == 'admin' && incoming().tier == 10)
+        )
         && (!('xp' in incoming()) || incoming().xp == 0)
         && incoming().status == 'active'
         && incoming().dailyCredits == 1000
@@ -780,7 +811,13 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidUserProfile(incoming())
         && (
-          isAdmin() ||
+          (
+            isAdmin()
+            && (
+              existing().email.lower() != 'nyrven.project@gmail.com' ||
+              (incoming().role == 'admin' && incoming().status == 'active' && incoming().tier == 10)
+            )
+          ) ||
           (
             isModerator()
             && userId != request.auth.uid
@@ -880,6 +917,7 @@ service cloud.firestore {
                     ? (incoming().tier == 10 && incoming().dailyCap == existing().dailyCap)
                     : (incoming().tier >= existing().tier && incoming().tier <= 9 && incoming().dailyCap >= existing().dailyCap && incoming().dailyCap <= 4000)
                 )
+                && get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.amountIdr >= get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.creditsAdded * 4
                 && incoming().diff(existing()).affectedKeys().hasOnly([
                   'purchasedCredits',
                   'xp',
@@ -893,7 +931,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && existing().email.lower() != 'nyrven.project@gmail.com';
 
       match /credit_ledger/{txId} {
         allow get: if isSignedIn()
@@ -968,6 +1006,7 @@ service cloud.firestore {
               && incoming().status == 'pending'
               && incoming().creditsAdded >= 500 && incoming().creditsAdded <= 200000
               && incoming().amountIdr >= 2500 && incoming().amountIdr <= 1000000
+              && incoming().amountIdr >= incoming().creditsAdded * 4
               && incoming().createdAt == request.time
               && !('paidAt' in incoming())
             )

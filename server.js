@@ -16,8 +16,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
 
 const FRONTEND_DIST_DIR = path.join(__dirname, 'frontend', 'dist');
 const FRONTEND_INDEX_HTML = path.join(FRONTEND_DIST_DIR, 'index.html');
@@ -47,14 +57,30 @@ if (fs.existsSync(FIREBASE_CONFIG_PATH)) {
 const previewOtpSecret =
   process.env.OTP_HMAC_SECRET ||
   process.env.GUEST_SESSION_SECRET ||
-  `${previewProjectId || 'nyrven'}-preview-otp-secret`;
+  crypto.randomBytes(32).toString('hex');
 
 const previewChallengeStore = new Map();
 const previewPaymentStore = new Map();
 const previewCreateRateStore = new Map();
+const previewAuthIpRateStore = new Map();
 const previewWebhookLogs = [];
 const MAX_WEBHOOK_LOGS = 100;
 let previewJwksCache = null;
+
+function checkAuthIpRateLimit(req, bucket, maxPerWindow = 20, windowMs = 10 * 60 * 1000) {
+  const nowMs = Date.now();
+  const key = `${bucket}:${req.ip || req.socket?.remoteAddress || 'unknown'}`;
+  const prev = previewAuthIpRateStore.get(key) || [];
+  const active = prev.filter((ts) => nowMs - ts < windowMs);
+  if (active.length >= maxPerWindow) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((active[0] + windowMs - nowMs) / 1000));
+    previewAuthIpRateStore.set(key, active);
+    return { allowed: false, retryAfterSeconds };
+  }
+  active.push(nowMs);
+  previewAuthIpRateStore.set(key, active);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 let runtimePricingConfig = {
   packages: [
@@ -258,9 +284,9 @@ function generateOtp() {
   return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 }
 
-async function fetchPreviewJwks() {
+async function fetchPreviewJwks(forceRefresh = false) {
   const now = Date.now();
-  if (previewJwksCache && previewJwksCache.expiresAtMs > now) {
+  if (!forceRefresh && previewJwksCache && previewJwksCache.expiresAtMs > now) {
     return previewJwksCache.keys;
   }
   const res = await fetch(
@@ -290,12 +316,16 @@ async function verifyBearerUser(req) {
     const nowSec = Math.floor(Date.now() / 1000);
     if (header.alg !== 'RS256' || !header.kid || !claims.sub) return null;
     if (!claims.exp || claims.exp <= nowSec) return null;
-    if (previewProjectId) {
-      if (claims.aud !== previewProjectId) return null;
-      if (claims.iss !== `https://securetoken.google.com/${previewProjectId}`) return null;
+    if (claims.iat && claims.iat > nowSec + 300) return null;
+    if (!previewProjectId) return null;
+    if (claims.aud !== previewProjectId) return null;
+    if (claims.iss !== `https://securetoken.google.com/${previewProjectId}`) return null;
+    let keys = await fetchPreviewJwks();
+    let jwk = keys.find((k) => k.kid === header.kid);
+    if (!jwk) {
+      keys = await fetchPreviewJwks(true);
+      jwk = keys.find((k) => k.kid === header.kid);
     }
-    const keys = await fetchPreviewJwks();
-    const jwk = keys.find((k) => k.kid === header.kid);
     if (!jwk) return null;
 
     const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
@@ -328,7 +358,7 @@ async function verifyAdminCaller(req) {
       message: 'Authentication required for admin control endpoints.',
     };
   }
-  if (user.email.toLowerCase() === 'ramodzofficial@gmail.com' && user.emailVerified) {
+  if (user.email.toLowerCase() === 'nyrven.project@gmail.com' && user.emailVerified) {
     return { ok: true, user };
   }
   if (previewProjectId) {
@@ -458,6 +488,16 @@ app.get('/api/auth/otp/status', async (req, res) => {
 });
 
 app.post('/api/auth/otp/send', async (req, res) => {
+  const ipRl = checkAuthIpRateLimit(req, 'otp_send', 15);
+  if (!ipRl.allowed) {
+    return res
+      .status(429)
+      .set('Retry-After', String(ipRl.retryAfterSeconds))
+      .json({
+        ok: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many verification requests. Please try again later.' },
+      });
+  }
   const user = await verifyBearerUser(req);
   if (!user) {
     return res.status(401).json({
@@ -528,6 +568,16 @@ app.post('/api/auth/otp/send', async (req, res) => {
 });
 
 app.post('/api/auth/otp/verify', async (req, res) => {
+  const ipRl = checkAuthIpRateLimit(req, 'otp_verify', 25);
+  if (!ipRl.allowed) {
+    return res
+      .status(429)
+      .set('Retry-After', String(ipRl.retryAfterSeconds))
+      .json({
+        ok: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many verification attempts. Please try again later.' },
+      });
+  }
   const user = await verifyBearerUser(req);
   if (!user) {
     return res.status(401).json({
@@ -601,8 +651,18 @@ app.post('/api/auth/otp/verify', async (req, res) => {
 });
 
 app.post('/api/auth/recovery/send', async (req, res) => {
+  const ipRl = checkAuthIpRateLimit(req, 'recovery_send', 10);
+  if (!ipRl.allowed) {
+    return res
+      .status(429)
+      .set('Retry-After', String(ipRl.retryAfterSeconds))
+      .json({
+        ok: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many recovery requests. Please try again later.' },
+      });
+  }
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({
       ok: false,
       error: { code: 'INVALID_EMAIL', message: 'Please enter a valid email address.' },
@@ -939,7 +999,20 @@ app.get('/api/payments/status/:txId', async (req, res) => {
     }
   }
 
-  // Preview mode: complete pending payment on explicit user verification request
+  // Preview-only simulation: strictly blocked in production unless explicitly enabled
+  const allowPreviewAutoPay =
+    process.env.ALLOW_PREVIEW_PAYMENT_SIMULATION === 'true' ||
+    process.env.NODE_ENV !== 'production';
+  if (!allowPreviewAutoPay) {
+    return res.status(503).json({
+      ok: false,
+      error: {
+        code: 'PAYMENT_GATEWAY_REQUIRED',
+        message: 'Live payment verification requires BuatQris credentials to be configured.',
+      },
+    });
+  }
+
   order.status = 'paid';
   order.paidAtMs = nowMs;
   return res.json({
@@ -1171,6 +1244,104 @@ app.get('/api/admin/webhooks', async (req, res) => {
   });
 });
 
+function hasImageKitConfig() {
+  return Boolean(
+    process.env.IMAGEKIT_PRIVATE_KEY &&
+      process.env.IMAGEKIT_PUBLIC_KEY &&
+      process.env.IMAGEKIT_URL_ENDPOINT
+  );
+}
+
+app.get('/api/media/imagekit-auth', async (req, res) => {
+  const ipRl = checkAuthIpRateLimit(req, 'imagekit_auth', 30);
+  if (!ipRl.allowed) {
+    return res
+      .status(429)
+      .set('Retry-After', String(ipRl.retryAfterSeconds))
+      .json({
+        ok: false,
+        error: { code: 'RATE_LIMITED', message: 'Too many upload requests. Please try again shortly.' },
+      });
+  }
+  const user = await verifyBearerUser(req);
+  if (!user) {
+    return res.status(401).json({
+      ok: false,
+      error: { code: 'UNAUTHORIZED', message: 'Authentication required for upload signing.' },
+    });
+  }
+
+  const purpose = req.query.purpose === 'reportbug' ? 'reportbug' : 'avatar';
+  const folder = purpose === 'reportbug' ? '/nyrven/reportbug' : '/nyrven/avatar';
+  const isPrivateFile = purpose === 'reportbug';
+
+  if (!hasImageKitConfig()) {
+    return res.json({
+      ok: true,
+      configured: false,
+      mode: 'local_fallback',
+      folder,
+      isPrivateFile,
+    });
+  }
+
+  const ikToken = crypto.randomUUID();
+  const expire = Math.floor(Date.now() / 1000) + 300;
+  const signature = crypto
+    .createHmac('sha1', process.env.IMAGEKIT_PRIVATE_KEY)
+    .update(`${ikToken}${expire}`)
+    .digest('hex');
+
+  return res.json({
+    ok: true,
+    configured: true,
+    mode: 'imagekit',
+    publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
+    urlEndpoint: String(process.env.IMAGEKIT_URL_ENDPOINT).trim().replace(/\/+$/, ''),
+    folder,
+    isPrivateFile,
+    token: ikToken,
+    expire,
+    signature,
+  });
+});
+
+app.post('/api/media/sign-private', async (req, res) => {
+  const authResult = await verifyAdminCaller(req);
+  if (!authResult.ok) {
+    return res.status(authResult.status).json({
+      ok: false,
+      error: { code: authResult.code, message: authResult.message },
+    });
+  }
+  if (!hasImageKitConfig()) {
+    return res.status(503).json({
+      ok: false,
+      error: { code: 'MEDIA_NOT_CONFIGURED', message: 'ImageKit is not configured on the server.' },
+    });
+  }
+
+  const filePath = typeof req.body?.filePath === 'string' ? req.body.filePath.trim() : '';
+  if (!filePath.startsWith('/nyrven/reportbug/') || filePath.includes('..')) {
+    return res.status(400).json({
+      ok: false,
+      error: { code: 'INVALID_FILE_PATH', message: 'Only authorized reportbug media paths can be signed.' },
+    });
+  }
+
+  const endpoint = String(process.env.IMAGEKIT_URL_ENDPOINT).trim().replace(/\/+$/, '');
+  const expire = Math.floor(Date.now() / 1000) + 600;
+  const ikS = crypto
+    .createHmac('sha1', process.env.IMAGEKIT_PRIVATE_KEY)
+    .update(`${filePath}${expire}`)
+    .digest('hex');
+  return res.json({
+    ok: true,
+    signedUrl: `${endpoint}${filePath}?ik-t=${expire}&ik-s=${ikS}`,
+    expiresAt: new Date(expire * 1000).toISOString(),
+  });
+});
+
 app.get('/api/admin/system-status', async (req, res) => {
   const authResult = await verifyAdminCaller(req);
   if (!authResult.ok) {
@@ -1185,6 +1356,7 @@ app.get('/api/admin/system-status', async (req, res) => {
       buatQrisConfigured: hasBuatQrisConfig(),
       webhookSecretConfigured: Boolean(process.env.BQ_WEBHOOK_SECRET),
       emailWebhookConfigured: Boolean(process.env.GAS_EMAIL_WEBHOOK_URL && process.env.GAS_EMAIL_SECRET),
+      imageKitConfigured: hasImageKitConfig(),
       providerMode: hasBuatQrisConfig() ? 'buatqris' : 'preview',
       otpCooldownMinutes: Math.round(AUTH_COOLDOWN_SECONDS / 60),
       serverTimeIso: new Date().toISOString(),
@@ -1295,32 +1467,58 @@ app.post('/api/admin/pricing', async (req, res) => {
   }
 
   const body = req.body || {};
-  if (!Array.isArray(body.packages) || body.packages.length === 0) {
+  if (!Array.isArray(body.packages) || body.packages.length === 0 || body.packages.length > 20) {
     return res.status(400).json({
       ok: false,
-      error: { code: 'INVALID_PACKAGES', message: 'At least one credit package must be provided.' },
+      error: { code: 'INVALID_PACKAGES', message: 'Between 1 and 20 credit packages must be provided.' },
     });
   }
 
-  const nextPackages = body.packages.map((pkg) => ({
-    id: String(pkg.id || '').trim().toLowerCase(),
-    name: String(pkg.name || 'Credit Pack').trim().slice(0, 80),
-    credits: Math.max(100, Math.round(Number(pkg.credits || 500))),
-    bonusCredits: Math.max(0, Math.round(Number(pkg.bonusCredits || 0))),
-    priceIdr: Math.max(1000, Math.round(Number(pkg.priceIdr || 2500))),
-    tagline: String(pkg.tagline || '').trim().slice(0, 160),
-    unitLabel: String(pkg.unitLabel || '').trim().slice(0, 40),
-    enabled: pkg.enabled !== false,
-    featured: Boolean(pkg.featured),
-    badge: String(pkg.badge || '').trim().slice(0, 24),
-  }));
+  const seenIds = new Set();
+  const nextPackages = [];
+  for (const pkg of body.packages) {
+    const id = String(pkg?.id || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(id) || seenIds.has(id)) {
+      return res.status(400).json({
+        ok: false,
+        error: { code: 'INVALID_PACKAGE_ID', message: 'Each package must have a unique alphanumeric ID (2-40 chars).' },
+      });
+    }
+    seenIds.add(id);
+    const credits = Math.round(Number(pkg.credits));
+    const bonusCredits = Math.round(Number(pkg.bonusCredits ?? 0));
+    const priceIdr = Math.round(Number(pkg.priceIdr));
+    if (
+      !Number.isFinite(credits) || credits < 100 || credits > 1000000 ||
+      !Number.isFinite(bonusCredits) || bonusCredits < 0 || bonusCredits > 500000 ||
+      !Number.isFinite(priceIdr) || priceIdr < 1000 || priceIdr > 50000000
+    ) {
+      return res.status(400).json({
+        ok: false,
+        error: { code: 'INVALID_PACKAGE_BOUNDS', message: 'Package credits or pricing values are outside permitted bounds.' },
+      });
+    }
+    nextPackages.push({
+      id,
+      name: String(pkg.name || 'Credit Pack').trim().slice(0, 80),
+      credits,
+      bonusCredits,
+      priceIdr,
+      tagline: String(pkg.tagline || '').trim().slice(0, 160),
+      unitLabel: String(pkg.unitLabel || '').trim().slice(0, 40),
+      enabled: pkg.enabled !== false,
+      featured: Boolean(pkg.featured),
+      badge: String(pkg.badge || '').trim().slice(0, 24),
+    });
+  }
 
   const rawCustom = body.custom || {};
-  const minCredits = Math.max(100, Math.round(Number(rawCustom.minCredits ?? 500)));
-  const maxCredits = Math.max(minCredits, Math.round(Number(rawCustom.maxCredits ?? 200000)));
-  const step = Math.max(10, Math.round(Number(rawCustom.step ?? 100)));
-  const rateIdrPerCredit = Math.max(1, Math.round(Number(rawCustom.rateIdrPerCredit ?? 5)));
-  const xpPer1000Idr = Math.max(0, Number(body.xpPer1000Idr ?? 1));
+  const minCredits = Math.min(500000, Math.max(100, Math.round(Number(rawCustom.minCredits ?? 500))));
+  const maxCredits = Math.min(1000000, Math.max(minCredits, Math.round(Number(rawCustom.maxCredits ?? 200000))));
+  const step = Math.min(10000, Math.max(10, Math.round(Number(rawCustom.step ?? 100))));
+  const rateIdrPerCredit = Math.min(10000, Math.max(1, Math.round(Number(rawCustom.rateIdrPerCredit ?? 5))));
+  const xpRaw = Number(body.xpPer1000Idr ?? 1);
+  const xpPer1000Idr = Number.isFinite(xpRaw) ? Math.min(100, Math.max(0, xpRaw)) : 1;
 
   runtimePricingConfig = {
     packages: nextPackages,
@@ -1346,17 +1544,17 @@ const sendLibrary = (_req, res) => {
 };
 app.get('/library', sendLibrary);
 app.get('/refs-library', sendLibrary);
-app.use('/refs', express.static(REFS_DIR));
+app.use('/refs', express.static(REFS_DIR, { dotfiles: 'deny' }));
 app.get('/health', (_req, res) => res.json({ status: 'ok', mode: 'preview-wrapper' }));
 
 // Legacy shortcut redirect: /home -> /
 app.get('/home', (_req, res) => res.redirect(302, '/'));
 
 // 2. Serve built React SPA assets FIRST so Vite's /assets/* chunks always take priority.
-app.use(express.static(FRONTEND_DIST_DIR, { index: false }));
+app.use(express.static(FRONTEND_DIST_DIR, { index: false, dotfiles: 'deny' }));
 
 // Fallback ONLY for legacy reference-viewer assets not present in frontend/dist/assets.
-app.use('/assets', express.static(LEGACY_PUBLIC_ASSETS_DIR));
+app.use('/assets', express.static(LEGACY_PUBLIC_ASSETS_DIR, { dotfiles: 'deny' }));
 
 // Return 404 (not HTML) for missing static files under /refs, /assets, or /api.
 app.use('/refs', (_req, res) => res.status(404).end());

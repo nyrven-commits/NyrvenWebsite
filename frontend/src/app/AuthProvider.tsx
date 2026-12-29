@@ -42,6 +42,7 @@ import {
 } from 'firebase/firestore';
 import { OperationType, auth, db, handleFirestoreError } from '@/lib/firebase';
 import { DISPLAY_NAME_COOLDOWN_MS, getTierForXp } from '@/data/tiers';
+import { OWNER_ADMIN_EMAIL } from '@/services/admin';
 import type { QrisOrderDto } from '@/services/payments';
 import type {
   AuthUser,
@@ -138,7 +139,18 @@ function normalizeDisplayName(rawName: string | null | undefined, email: string)
 function sanitizePhotoUrl(rawUrl: string | null | undefined): string | undefined {
   const trimmed = (rawUrl || '').trim();
   if (!trimmed || trimmed.length > 65536) return undefined;
-  return trimmed;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 function toMillis(value: unknown): number | undefined {
@@ -328,7 +340,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const isVerifiedOwnerEmail =
-          fbUser.email?.toLowerCase() === 'ramodzofficial@gmail.com' && fbUser.emailVerified;
+          fbUser.email?.toLowerCase() === OWNER_ADMIN_EMAIL && fbUser.emailVerified;
 
         const updates: Record<string, unknown> = {
           lastLoginAt: serverTimestamp(),
@@ -364,6 +376,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const photoURL = sanitizePhotoUrl(fbUser.photoURL);
       const nowMs = Date.now();
 
+      const isVerifiedOwnerOnCreate =
+        email.toLowerCase() === OWNER_ADMIN_EMAIL && fbUser.emailVerified;
+
       const newProfile: AuthUser = {
         uid: fbUser.uid,
         email,
@@ -372,8 +387,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ...(photoURL ? { photoURL } : {}),
         emailVerified: fbUser.emailVerified,
         authProvider: provider,
-        role: 'user',
-        tier: 1,
+        role: isVerifiedOwnerOnCreate ? 'admin' : 'user',
+        tier: isVerifiedOwnerOnCreate ? 10 : 1,
         xp: 0,
         status: 'active',
         dailyCredits: 1000,
@@ -403,17 +418,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (photoURL) firestorePayload.photoURL = photoURL;
 
       await setDoc(userDocRef, firestorePayload);
-
-      if (email.toLowerCase() === 'ramodzofficial@gmail.com' && fbUser.emailVerified) {
-        await updateDoc(userDocRef, {
-          role: 'admin',
-          tier: 10,
-          dailyCap: 1000,
-          updatedAt: serverTimestamp(),
-        }).catch(() => {});
-        newProfile.role = 'admin';
-        newProfile.tier = 10;
-      }
 
       return newProfile;
     },

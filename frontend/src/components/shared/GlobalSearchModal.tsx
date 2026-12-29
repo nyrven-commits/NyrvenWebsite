@@ -95,14 +95,13 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
     if (!q) {
       return [...STATIC_PAGES.slice(0, 5), ...catalog.filter((i) => i.group === 'Projects').slice(0, 3), ...catalog.filter((i) => i.group === 'Useful Tools').slice(0, 4)];
     }
+    const tokens = q.split(/[\s\-_/]+/).filter(Boolean);
     return catalog
-      .filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.subtitle.toLowerCase().includes(q) ||
-          item.group.toLowerCase().includes(q),
-      )
-      .slice(0, 18);
+      .filter((item) => {
+        const haystack = `${item.title} ${item.subtitle} ${item.group}`.toLowerCase();
+        return tokens.every((tok) => haystack.includes(tok));
+      })
+      .slice(0, 24);
   }, [catalog, query]);
 
   useEffect(() => {

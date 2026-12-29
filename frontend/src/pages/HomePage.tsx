@@ -47,7 +47,7 @@ const README_DOCS: Record<ReadmeTabKey, ReadmeDoc> = {
       '## Areas of Work',
       '- **Software Engineering** — web, desktop & mobile systems',
       '- **Creative Experiments** — 3D motion, shaders & prototypes',
-      '- **Development Tools** — 41+ browser-based daily utilities',
+      '- **Development Tools** — 116+ browser-based daily utilities',
       '',
       '## Technology',
       '```bash',
@@ -84,7 +84,7 @@ const README_DOCS: Record<ReadmeTabKey, ReadmeDoc> = {
       </span>,
       <span key="13">
         <span className="text-[#F9A8D4]">-</span>{' '}
-        <span className="font-semibold text-[#FFFFFF]">**Development Tools**</span> — 41+ browser-based daily utilities
+        <span className="font-semibold text-[#FFFFFF]">**Development Tools**</span> — 116+ browser-based daily utilities
       </span>,
       '\u00A0',
       <span key="15" className="font-semibold text-[#7DD3FC]">## Technology</span>,
@@ -721,14 +721,12 @@ export function HomePage() {
 
   const filteredTools = useMemo(() => {
     const q = toolQuery.trim().toLowerCase();
+    const tokens = q.split(/[\s\-_/]+/).filter(Boolean);
     return liveTools.filter((tool) => {
       if (toolCat !== 'all' && tool.category !== toolCat) return false;
-      if (!q) return true;
-      return (
-        tool.name.toLowerCase().includes(q) ||
-        tool.description.toLowerCase().includes(q) ||
-        tool.category.toLowerCase().includes(q)
-      );
+      if (tokens.length === 0) return true;
+      const haystack = `${tool.name} ${tool.slug} ${tool.description} ${tool.category}`.toLowerCase();
+      return tokens.every((tok) => haystack.includes(tok));
     });
   }, [liveTools, toolCat, toolQuery]);
 
@@ -809,6 +807,13 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-md pt-xs">
                 <a
                   href="#readme"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('readme')?.scrollIntoView({
+                      behavior: reduceMotion ? 'auto' : 'smooth',
+                      block: 'start',
+                    });
+                  }}
                   className="nyrven-primary-btn inline-flex items-center justify-center gap-sm rounded bg-light-primary px-xl py-md font-label text-label-lg text-light-on-primary hover:bg-dark-surface-raised hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan dark:bg-dark-primary dark:text-dark-on-primary"
                 >
                   <span>Read Docs</span>
@@ -818,6 +823,13 @@ export function HomePage() {
                 </a>
                 <a
                   href="#support"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    document.getElementById('support')?.scrollIntoView({
+                      behavior: reduceMotion ? 'auto' : 'smooth',
+                      block: 'start',
+                    });
+                  }}
                   className="nyrven-btn inline-flex items-center justify-center gap-sm rounded border border-light-border bg-light-surface px-xl py-md font-label text-label-lg text-light-on-surface transition-colors duration-state-change hover:border-light-border-strong hover:bg-light-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan dark:border-dark-border dark:bg-dark-surface dark:text-dark-on-surface dark:hover:border-dark-border-strong dark:hover:bg-dark-surface-raised"
                 >
                   <span>Support Me</span>
@@ -873,7 +885,7 @@ export function HomePage() {
         </section>
 
         {/* 3. README TERMINAL WINDOW */}
-        <section id="readme" className="reveal-section mx-auto max-w-[1240px] px-2xl py-5xl">
+        <section id="readme" className="reveal-section mx-auto max-w-[1240px] scroll-mt-[88px] px-2xl py-5xl">
           <div
             id="readme-window"
             className="overflow-hidden rounded-lg border border-dark-border bg-[#0D0F12] shadow-2xl transition-colors duration-200 hover:border-accent-cyan/45"
@@ -1170,9 +1182,22 @@ export function HomePage() {
                   setToolQuery(e.target.value);
                   setToolVisibleCount(9);
                 }}
-                placeholder="Filter tools by name or format (e.g. PDF, JSON, Image)..."
-                className="w-full rounded border border-light-border bg-light-surface py-md pl-3xl pr-lg text-body-sm text-light-on-surface placeholder:text-light-text-muted transition-colors duration-state-change focus:border-accent-cyan focus:outline-none focus:ring-1 focus:ring-accent-cyan dark:border-dark-border dark:bg-dark-surface dark:text-dark-on-surface dark:placeholder:text-dark-text-muted"
+                placeholder="Search tools (e.g. JPG to PNG, PNG to ICO, MP4 to MP3)..."
+                className="w-full rounded border border-light-border bg-light-surface py-md pl-3xl pr-2xl text-body-sm text-light-on-surface placeholder:text-light-text-muted transition-colors duration-state-change focus:border-accent-cyan focus:outline-none focus:ring-1 focus:ring-accent-cyan dark:border-dark-border dark:bg-dark-surface dark:text-dark-on-surface dark:placeholder:text-dark-text-muted"
               />
+              {toolQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolQuery('');
+                    setToolVisibleCount(9);
+                  }}
+                  aria-label="Clear tool search"
+                  className="absolute right-sm inline-flex h-7 w-7 items-center justify-center rounded text-light-text-muted transition-colors hover:text-light-on-surface dark:text-dark-text-muted dark:hover:text-dark-on-surface"
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-sm" role="tablist" aria-label="Tool categories">
@@ -1259,7 +1284,7 @@ export function HomePage() {
                 No matching tools found
               </h3>
               <p className="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
-                Try a different keyword like PDF, JSON, Image, or reset the category filter.
+                Try a conversion like JPG to PNG, PNG to ICO, PDF to PNG, MP4 to MP3, or reset the filter.
               </p>
             </div>
           )}

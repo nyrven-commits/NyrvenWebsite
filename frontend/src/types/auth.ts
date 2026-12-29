@@ -388,6 +388,7 @@ export interface SystemIntegrationStatus {
   buatQrisConfigured: boolean;
   webhookSecretConfigured: boolean;
   emailWebhookConfigured: boolean;
+  imageKitConfigured?: boolean;
   providerMode: 'buatqris' | 'preview';
   otpCooldownMinutes: number;
   serverTimeIso: string;

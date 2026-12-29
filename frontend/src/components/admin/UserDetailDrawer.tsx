@@ -263,11 +263,12 @@ export function UserDetailDrawer({
         reason: roleReason,
       });
       const resolved = getTierForXp(targetUser.xp ?? 0);
+      const isStaffRole = roleValue === 'admin' || roleValue === 'moderator';
       onUserUpdated({
         ...targetUser,
         role: roleValue,
-        tier: roleValue === 'admin' ? 10 : resolved.level,
-        dailyCap: roleValue === 'admin' ? 1000 : resolved.dailyCap,
+        tier: isStaffRole ? 10 : resolved.level,
+        dailyCap: isStaffRole ? Math.max(targetUser.dailyCap || 1000, resolved.dailyCap) : resolved.dailyCap,
         updatedAtMs: Date.now(),
       });
       setRoleReason('');

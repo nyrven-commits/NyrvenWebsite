@@ -21,6 +21,8 @@ export interface Env {
   BQ_SECRET_TOKEN?: string;
   BQ_WEBHOOK_SECRET?: string;
   IMAGEKIT_PRIVATE_KEY?: string;
+  IMAGEKIT_PUBLIC_KEY?: string;
+  IMAGEKIT_URL_ENDPOINT?: string;
   GAS_EMAIL_WEBHOOK_URL?: string;
   GAS_EMAIL_SECRET?: string;
   GUEST_SESSION_SECRET?: string;

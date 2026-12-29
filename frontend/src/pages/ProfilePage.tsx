@@ -8,6 +8,7 @@ import { ScrollProgressBar } from '@/components/shared';
 import { EditProfileModal } from '@/components/profile/EditProfileModal';
 import { PhotoEditorModal } from '@/components/profile/PhotoEditorModal';
 import { ChangePasswordModal } from '@/components/profile/ChangePasswordModal';
+import { uploadAvatarToImageKit } from '@/services/imagekit';
 import {
   formatCountdownHm,
   formatWibDateTime,
@@ -178,10 +179,15 @@ export default function ProfilePage() {
   };
 
   const handleSaveDirectPhoto = async (dataUrl: string) => {
-    await updateUserProfile({ photoURL: dataUrl });
+    const fileSlug = (userProfile?.uid || 'member').slice(0, 16);
+    const uploaded = await uploadAvatarToImageKit(dataUrl, `avatar-${fileSlug}.jpg`);
+    await updateUserProfile({ photoURL: uploaded.url });
     pushToast({
       title: 'Profile photo updated',
-      description: 'Your cropped studio avatar is now live across NYRVEN.',
+      description:
+        uploaded.provider === 'imagekit'
+          ? 'Uploaded securely via ImageKit CDN and saved to your profile.'
+          : 'Saved to your profile (ImageKit env keys not configured in this preview).',
       variant: 'success',
     });
   };

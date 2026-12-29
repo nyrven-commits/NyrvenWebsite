@@ -446,6 +446,16 @@ function AdminSettingsInner({
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-md">
+                  <span className="text-dark-primary">ImageKit Media Storage (IMAGEKIT_*)</span>
+                  <span
+                    className={`font-mono text-[12px] ${
+                      integrationStatus?.imageKitConfigured ? 'text-success' : 'text-warning'
+                    }`}
+                  >
+                    {integrationStatus?.imageKitConfigured ? 'Configured' : 'Local Fallback'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-md">
                   <span className="text-dark-primary">Server Runtime Cooldown</span>
                   <span className="font-mono text-[12px] text-accent-cyan">
                     {integrationStatus?.otpCooldownMinutes ?? 20} minutes
