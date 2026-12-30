@@ -68,7 +68,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: workers/api/package-lock.json
+          cache-dependency-path: |
+            workers/api/package-lock.json
+            packages/tools-contract/package-lock.json
+
+      # workers/api depends on the local @nyrven/tools-contract package, whose
+      # dist/ output is gitignored. Build it before installing the worker so
+      # the file: dependency resolves its types and runtime entrypoint.
+      - name: Build tools contract
+        working-directory: packages/tools-contract
+        run: |
+          npm ci
+          npm run build
 
       - name: Install dependencies
         run: npm ci
