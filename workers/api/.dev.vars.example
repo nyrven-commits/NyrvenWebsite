@@ -1,0 +1,65 @@
+# Local-only secrets/vars for `wrangler dev` (salin ke `.dev.vars` dan jangan pernah commit nilai asli)
+
+# --- Firebase Backend (Worker / API) ---
+FIREBASE_PROJECT_ID=nyrvenproject-fawnid
+# Kosongkan atau isi (default) jika pakai database standar Firebase milik sendiri
+FIREBASE_DATABASE_ID=(default)
+# 1 baris JSON utuh dari Firebase Console -> Project Settings -> Service accounts -> Generate new private key
+FIREBASE_SERVICE_ACCOUNT_JSON=
+
+# --- Firebase Web Client (referensi; isi juga di `frontend/.env` dengan prefix VITE_) ---
+FIREBASE_API_KEY=
+FIREBASE_AUTH_DOMAIN=
+FIREBASE_STORAGE_BUCKET=
+FIREBASE_MESSAGING_SENDER_ID=
+FIREBASE_APP_ID=
+
+# --- Worker Runtime & Security ---
+# `wrangler.toml` sets APP_ENV=production for deploys; for local dev override it here so
+# local tools storage / in-memory store are permitted (both are rejected when APP_ENV=production).
+APP_ENV=development
+# Exact origins, comma-separated, no trailing slash. Local Vite dev server:
+ALLOWED_ORIGINS=http://localhost:5173
+# Password acak buatan sendiri (64 karakter hex) - buat 2 nilai berbeda
+GUEST_SESSION_SECRET=
+IP_HASH_SALT=
+# Opsional: kunci HMAC khusus OTP (jika kosong, otomatis memakai GUEST_SESSION_SECRET)
+OTP_HMAC_SECRET=
+
+# --- Useful Tools Phase 1 (server tools) ---
+# `local` keeps uploaded/temporary objects in the Worker isolate memory (dev/tests only; never in production).
+# Set to `r2` and fill the R2 values below to test against a real bucket.
+TOOLS_STORAGE_MODE=local
+# Leave empty or set `firestore` when FIREBASE_SERVICE_ACCOUNT_JSON is set (required for real browser logins
+# and real wallet updates). `memory` is for automated tests / API smoke checks; it starts with no user profiles.
+TOOLS_STORE_MODE=
+# Guests are intentionally disabled in Phase 1.
+TOOLS_ALLOW_GUESTS=false
+# Generate with: openssl rand -hex 32 (must match the processor's TOOLS_PROCESSOR_SERVICE_TOKEN)
+TOOLS_PROCESSOR_SERVICE_TOKEN=
+# Used to HMAC-sign local dev upload/download URLs (falls back to the processor token if empty).
+TOOLS_LOCAL_STORAGE_SECRET=
+# Optional tools tuning:
+# TOOLS_UPLOAD_TTL_SEC=600
+# TOOLS_DOWNLOAD_TTL_SEC=300
+# TOOLS_JOB_TTL_HOURS=24
+# TOOLS_PROCESSOR_LEASE_SEC=90
+# TOOLS_PUBLIC_BASE_URL=http://127.0.0.1:8787
+# R2 mode only (replace the local storage mode above):
+# TOOLS_R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+# TOOLS_R2_BUCKET=nyrven-tools-temp
+# TOOLS_R2_REGION=auto
+# TOOLS_R2_ACCESS_KEY_ID=
+# TOOLS_R2_SECRET_ACCESS_KEY=
+
+# --- Pembayaran BuatQris ---
+BQ_ACCOUNT_ID=
+BQ_SECRET_TOKEN=
+BQ_WEBHOOK_SECRET=
+
+# --- Media & Email ---
+IMAGEKIT_PRIVATE_KEY=
+IMAGEKIT_PUBLIC_KEY=
+IMAGEKIT_URL_ENDPOINT=
+GAS_EMAIL_WEBHOOK_URL=
+GAS_EMAIL_SECRET=

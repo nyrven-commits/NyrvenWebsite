@@ -1,0 +1,25 @@
+{
+  "name": "@nyrven/tools-processor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "generate:fixtures": "node scripts/generate-fixtures.mjs"
+  },
+  "dependencies": {
+    "@nyrven/tools-contract": "file:../../packages/tools-contract",
+    "heic-decode": "2.1.0",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.7.3",
+    "vitest": "^5.1.2"
+  }
+}

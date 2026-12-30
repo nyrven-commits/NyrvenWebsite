@@ -1,0 +1,116 @@
+{
+  "width": 640,
+  "height": 480,
+  "pixelCount": 307200,
+  "uniqueColors": 65536,
+  "uniqueColorsExact": false,
+  "dominantPalette": [
+    {
+      "hex": "#F4C28C",
+      "rgb": [
+        244,
+        194,
+        140
+      ],
+      "share": 0.017
+    },
+    {
+      "hex": "#FCDDAB",
+      "rgb": [
+        252,
+        221,
+        171
+      ],
+      "share": 0.0143
+    },
+    {
+      "hex": "#FBD29D",
+      "rgb": [
+        251,
+        210,
+        157
+      ],
+      "share": 0.0121
+    },
+    {
+      "hex": "#324423",
+      "rgb": [
+        50,
+        68,
+        35
+      ],
+      "share": 0.0118
+    },
+    {
+      "hex": "#7BACD4",
+      "rgb": [
+        123,
+        172,
+        212
+      ],
+      "share": 0.0118
+    },
+    {
+      "hex": "#848B8B",
+      "rgb": [
+        132,
+        139,
+        139
+      ],
+      "share": 0.0115
+    },
+    {
+      "hex": "#7C8383",
+      "rgb": [
+        124,
+        131,
+        131
+      ],
+      "share": 0.0105
+    },
+    {
+      "hex": "#8C9393",
+      "rgb": [
+        140,
+        147,
+        147
+      ],
+      "share": 0.0104
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.05486,
+  "gradientDensity": 0.9448,
+  "flatPixelRatio": 0.08948,
+  "connectedRegions": 80161,
+  "largeRegions": 2255,
+  "smallRegionRatio": 0.33064,
+  "isolatedPixelRatio": 0.1693,
+  "colorEntropy": 8.675,
+  "colorfulness": 61.85,
+  "monochromeRatio": 0.3056,
+  "noiseLevel": 0.1347,
+  "noiseMean": 6.369,
+  "suggestedBinaryThreshold": 148,
+  "estimatedMemoryMb": 9.4,
+  "category": "photograph",
+  "categoryLabel": "Photograph",
+  "categoryReason": "continuous tones, local texture and 9% flat pixels",
+  "recommendedMode": "exact-appearance",
+  "recommendedPreset": "photograph",
+  "recommendations": [
+    "Start with Exact Appearance: it embeds the original raster and preserves every pixel."
+  ],
+  "warnings": [
+    "Photographs rarely trace into compact, faithful vector art. Use Exact Appearance for pixel identity.",
+    "Unique colors exceed 65,536; the count is a lower bound."
+  ]
+}

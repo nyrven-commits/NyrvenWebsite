@@ -1,0 +1,114 @@
+{
+  "width": 560,
+  "height": 560,
+  "pixelCount": 313600,
+  "uniqueColors": 3955,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#F8FAFC",
+      "rgb": [
+        248,
+        250,
+        252
+      ],
+      "share": 0.2387
+    },
+    {
+      "hex": "#14B8A6",
+      "rgb": [
+        20,
+        184,
+        166
+      ],
+      "share": 0.2007
+    },
+    {
+      "hex": "#EF4444",
+      "rgb": [
+        239,
+        68,
+        68
+      ],
+      "share": 0.108
+    },
+    {
+      "hex": "#1E293B",
+      "rgb": [
+        30,
+        41,
+        59
+      ],
+      "share": 0.0506
+    },
+    {
+      "hex": "#E2E8F0",
+      "rgb": [
+        226,
+        232,
+        240
+      ],
+      "share": 0.0473
+    },
+    {
+      "hex": "#CBD5E1",
+      "rgb": [
+        203,
+        213,
+        225
+      ],
+      "share": 0.0402
+    },
+    {
+      "hex": "#38BDF8",
+      "rgb": [
+        56,
+        189,
+        248
+      ],
+      "share": 0.032
+    },
+    {
+      "hex": "#F59E0B",
+      "rgb": [
+        245,
+        158,
+        11
+      ],
+      "share": 0.0193
+    }
+  ],
+  "hasAlpha": true,
+  "alpha": {
+    "transparentRatio": 0.68982,
+    "semiTransparentRatio": 0.02628,
+    "opaqueRatio": 0.2839,
+    "uniqueAlphaValues": 186,
+    "meanAlpha": 75.64,
+    "hasSoftTransparency": true
+  },
+  "edgeDensity": 0.03329,
+  "gradientDensity": 0.08127,
+  "flatPixelRatio": 0.91743,
+  "connectedRegions": 11356,
+  "largeRegions": 89,
+  "smallRegionRatio": 0.14434,
+  "isolatedPixelRatio": 0.09184,
+  "colorEntropy": 4.386,
+  "colorfulness": 132.92,
+  "monochromeRatio": 0.3596,
+  "noiseLevel": 0,
+  "noiseMean": 1.399,
+  "suggestedBinaryThreshold": 178,
+  "estimatedMemoryMb": 9.6,
+  "category": "transparent-illustration",
+  "categoryLabel": "Transparent illustration",
+  "categoryReason": "69% transparent pixels with soft alpha edges",
+  "recommendedMode": "editable-vector",
+  "recommendedPreset": "transparent-artwork",
+  "recommendations": [
+    "Editable Vector produces real traced paths. Expect approximation, not pixel identity.",
+    "Soft transparency detected. Editable Vector adds a separate vector alpha mask; alpha precision is verified."
+  ],
+  "warnings": []
+}

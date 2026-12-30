@@ -1,0 +1,25 @@
+# Keep the Docker build context limited to the files the processor image needs.
+.git
+.github
+.aistudio
+refs
+frontend
+public
+docs
+workers
+*.md
+*.log
+.DS_Store
+Thumbs.db
+
+**/node_modules
+**/.wrangler
+**/.wrangler-dry-run
+**/.dev.vars
+**/.env
+**/.env.*
+!**/.env.example
+
+services/tools-processor/dist
+services/tools-processor/test
+services/tools-processor/scripts

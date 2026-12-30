@@ -1,0 +1,113 @@
+{
+  "width": 480,
+  "height": 480,
+  "pixelCount": 230400,
+  "uniqueColors": 1009,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#F8F4EC",
+      "rgb": [
+        248,
+        244,
+        236
+      ],
+      "share": 0.5812
+    },
+    {
+      "hex": "#14264A",
+      "rgb": [
+        20,
+        38,
+        74
+      ],
+      "share": 0.2564
+    },
+    {
+      "hex": "#E8B03A",
+      "rgb": [
+        232,
+        176,
+        58
+      ],
+      "share": 0.1095
+    },
+    {
+      "hex": "#E6AF3A",
+      "rgb": [
+        230,
+        175,
+        58
+      ],
+      "share": 0.0059
+    },
+    {
+      "hex": "#F6F2EA",
+      "rgb": [
+        246,
+        242,
+        234
+      ],
+      "share": 0.0058
+    },
+    {
+      "hex": "#17284B",
+      "rgb": [
+        23,
+        40,
+        75
+      ],
+      "share": 0.0048
+    },
+    {
+      "hex": "#FEFDF5",
+      "rgb": [
+        254,
+        253,
+        245
+      ],
+      "share": 0.0037
+    },
+    {
+      "hex": "#192A4C",
+      "rgb": [
+        25,
+        42,
+        76
+      ],
+      "share": 0.0024
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.03033,
+  "gradientDensity": 0.04981,
+  "flatPixelRatio": 0.93509,
+  "connectedRegions": 3999,
+  "largeRegions": 42,
+  "smallRegionRatio": 0.02009,
+  "isolatedPixelRatio": 0.01477,
+  "colorEntropy": 1.803,
+  "colorfulness": 63.38,
+  "monochromeRatio": 0.5991,
+  "noiseLevel": 0,
+  "noiseMean": 1.593,
+  "suggestedBinaryThreshold": 135,
+  "estimatedMemoryMb": 7,
+  "category": "logo-flat",
+  "categoryLabel": "Logo / flat graphic",
+  "categoryReason": "large flat areas, 42 sizable regions and limited color complexity",
+  "recommendedMode": "pixel-perfect",
+  "recommendedPreset": "logo-illustration",
+  "recommendations": [
+    "Start with Pixel-Perfect Geometry: coordinates and RGBA runs stay exact as SVG rectangles."
+  ],
+  "warnings": []
+}

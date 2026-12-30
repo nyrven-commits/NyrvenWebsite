@@ -1,0 +1,114 @@
+{
+  "width": 640,
+  "height": 480,
+  "pixelCount": 307200,
+  "uniqueColors": 1275,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#FBFBF8",
+      "rgb": [
+        251,
+        251,
+        248
+      ],
+      "share": 0.874
+    },
+    {
+      "hex": "#F9F9F6",
+      "rgb": [
+        249,
+        249,
+        246
+      ],
+      "share": 0.0289
+    },
+    {
+      "hex": "#F6F6F4",
+      "rgb": [
+        246,
+        246,
+        244
+      ],
+      "share": 0.0196
+    },
+    {
+      "hex": "#8C8D8E",
+      "rgb": [
+        140,
+        141,
+        142
+      ],
+      "share": 0.009
+    },
+    {
+      "hex": "#1F2125",
+      "rgb": [
+        31,
+        33,
+        37
+      ],
+      "share": 0.0075
+    },
+    {
+      "hex": "#F0F0ED",
+      "rgb": [
+        240,
+        240,
+        237
+      ],
+      "share": 0.0074
+    },
+    {
+      "hex": "#000001",
+      "rgb": [
+        0,
+        0,
+        1
+      ],
+      "share": 0.0054
+    },
+    {
+      "hex": "#EDEDEB",
+      "rgb": [
+        237,
+        237,
+        235
+      ],
+      "share": 0.003
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.11008,
+  "gradientDensity": 0.09161,
+  "flatPixelRatio": 0.82371,
+  "connectedRegions": 13347,
+  "largeRegions": 85,
+  "smallRegionRatio": 0.04801,
+  "isolatedPixelRatio": 0.03876,
+  "colorEntropy": 1.115,
+  "colorfulness": 2.42,
+  "monochromeRatio": 1,
+  "noiseLevel": 0.1949,
+  "noiseMean": 7.872,
+  "suggestedBinaryThreshold": 159,
+  "estimatedMemoryMb": 9.4,
+  "category": "line-art",
+  "categoryLabel": "Line art / monochrome",
+  "categoryReason": "100% neutral colors with thin edges and low color complexity",
+  "recommendedMode": "editable-vector",
+  "recommendedPreset": "line-art",
+  "recommendations": [
+    "Editable Vector produces real traced paths. Expect approximation, not pixel identity.",
+    "Line Art preset uses VTracer binary line-art tracing; try color-cluster candidates if strokes are colored."
+  ],
+  "warnings": []
+}

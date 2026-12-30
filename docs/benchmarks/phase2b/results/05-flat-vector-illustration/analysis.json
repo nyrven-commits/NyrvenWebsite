@@ -1,0 +1,113 @@
+{
+  "width": 720,
+  "height": 540,
+  "pixelCount": 388800,
+  "uniqueColors": 3057,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#F6EBD6",
+      "rgb": [
+        246,
+        235,
+        214
+      ],
+      "share": 0.4405
+    },
+    {
+      "hex": "#0E7490",
+      "rgb": [
+        14,
+        116,
+        144
+      ],
+      "share": 0.1368
+    },
+    {
+      "hex": "#3B82F6",
+      "rgb": [
+        59,
+        130,
+        246
+      ],
+      "share": 0.0646
+    },
+    {
+      "hex": "#1D4ED8",
+      "rgb": [
+        29,
+        78,
+        216
+      ],
+      "share": 0.0576
+    },
+    {
+      "hex": "#93C5FD",
+      "rgb": [
+        147,
+        197,
+        253
+      ],
+      "share": 0.0568
+    },
+    {
+      "hex": "#166534",
+      "rgb": [
+        22,
+        101,
+        52
+      ],
+      "share": 0.0287
+    },
+    {
+      "hex": "#15803D",
+      "rgb": [
+        21,
+        128,
+        61
+      ],
+      "share": 0.0282
+    },
+    {
+      "hex": "#FFF7ED",
+      "rgb": [
+        255,
+        247,
+        237
+      ],
+      "share": 0.0216
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.03036,
+  "gradientDensity": 0.10408,
+  "flatPixelRatio": 0.90186,
+  "connectedRegions": 6972,
+  "largeRegions": 227,
+  "smallRegionRatio": 0.01845,
+  "isolatedPixelRatio": 0.01593,
+  "colorEntropy": 3.414,
+  "colorfulness": 104.97,
+  "monochromeRatio": 0.0382,
+  "noiseLevel": 0,
+  "noiseMean": 1.323,
+  "suggestedBinaryThreshold": 164,
+  "estimatedMemoryMb": 11.9,
+  "category": "logo-flat",
+  "categoryLabel": "Logo / flat graphic",
+  "categoryReason": "large flat areas, 227 sizable regions and limited color complexity",
+  "recommendedMode": "editable-vector",
+  "recommendedPreset": "logo-illustration",
+  "recommendations": [
+    "Editable Vector produces real traced paths. Expect approximation, not pixel identity."
+  ],
+  "warnings": []
+}

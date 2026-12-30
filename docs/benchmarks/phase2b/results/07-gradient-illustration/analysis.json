@@ -1,0 +1,115 @@
+{
+  "width": 640,
+  "height": 480,
+  "pixelCount": 307200,
+  "uniqueColors": 14226,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#FFF1B3",
+      "rgb": [
+        255,
+        241,
+        179
+      ],
+      "share": 0.0474
+    },
+    {
+      "hex": "#55248B",
+      "rgb": [
+        85,
+        36,
+        139
+      ],
+      "share": 0.0362
+    },
+    {
+      "hex": "#4C257C",
+      "rgb": [
+        76,
+        37,
+        124
+      ],
+      "share": 0.0348
+    },
+    {
+      "hex": "#512584",
+      "rgb": [
+        81,
+        37,
+        132
+      ],
+      "share": 0.0274
+    },
+    {
+      "hex": "#1B154B",
+      "rgb": [
+        27,
+        21,
+        75
+      ],
+      "share": 0.0238
+    },
+    {
+      "hex": "#126C8B",
+      "rgb": [
+        18,
+        108,
+        139
+      ],
+      "share": 0.0235
+    },
+    {
+      "hex": "#116483",
+      "rgb": [
+        17,
+        100,
+        131
+      ],
+      "share": 0.0217
+    },
+    {
+      "hex": "#06433A",
+      "rgb": [
+        6,
+        67,
+        58
+      ],
+      "share": 0.0209
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.00961,
+  "gradientDensity": 0.77011,
+  "flatPixelRatio": 0.98611,
+  "connectedRegions": 1666,
+  "largeRegions": 175,
+  "smallRegionRatio": 0.00603,
+  "isolatedPixelRatio": 0.00369,
+  "colorEntropy": 7.003,
+  "colorfulness": 89.5,
+  "monochromeRatio": 0,
+  "noiseLevel": 0,
+  "noiseMean": 0.502,
+  "suggestedBinaryThreshold": 152,
+  "estimatedMemoryMb": 9.4,
+  "category": "gradient-illustration",
+  "categoryLabel": "Gradient illustration",
+  "categoryReason": "smooth tonal transitions across 77% of pixels",
+  "recommendedMode": "editable-vector",
+  "recommendedPreset": "maximum-fidelity",
+  "recommendations": [
+    "Editable Vector produces real traced paths. Expect approximation, not pixel identity."
+  ],
+  "warnings": [
+    "Smooth gradients need many traced regions. If the size limit is reached, use Exact Appearance or raise the limits."
+  ]
+}

@@ -1,0 +1,54 @@
+# NYRVEN API — Cloudflare Workers Configuration
+# Do NOT put secrets in this file. Use `.dev.vars` locally and `wrangler secret put <NAME>` in production.
+
+name = "nyrven-api"
+main = "src/index.ts"
+compatibility_date = "2025-02-01"
+
+[vars]
+APP_ENV = "production"
+# Exact origins, comma-separated, no trailing slash.
+# Pages production origin is included; verify CORS preflight before every deploy (see docs/PHASE1_TOOLS.md).
+ALLOWED_ORIGINS = "https://nyrven-web.pages.dev,https://nyrven.vercel.app"
+FIREBASE_PROJECT_ID = "nyrvenproject-fawnid"
+FIREBASE_DATABASE_ID = "(default)"
+BQ_API_URL = "https://api.buatqris.site"
+BQ_QRIS_METHOD = "qris_two"
+RESET_TIMEZONE = "Asia/Jakarta"
+RESET_COHORT_INTERVAL_MIN = "5"
+
+# --- Tools platform (Phase 1) ---
+# Production requires R2 storage + Firestore (service account). Local storage/memory are rejected when APP_ENV=production.
+TOOLS_STORAGE_MODE = "r2"
+TOOLS_ALLOW_GUESTS = "false"
+TOOLS_UPLOAD_TTL_SEC = "600"
+TOOLS_DOWNLOAD_TTL_SEC = "300"
+TOOLS_JOB_TTL_HOURS = "24"
+TOOLS_PROCESSOR_LEASE_SEC = "90"
+# Fill these in for the private temporary bucket before enabling tools in production:
+# TOOLS_R2_ENDPOINT = "https://<account-id>.r2.cloudflarestorage.com"
+# TOOLS_R2_BUCKET = "nyrven-tools-temp"
+# TOOLS_R2_REGION = "auto"
+# Optional: public origin used when building signed local-storage URLs (defaults to the request origin).
+# TOOLS_PUBLIC_BASE_URL = "https://nyrven-api.nyrplay-app.workers.dev"
+
+# Required Worker Secrets (configure via `wrangler secret put <NAME>` or local `.dev.vars`):
+# - FIREBASE_SERVICE_ACCOUNT_JSON
+# - BQ_ACCOUNT_ID
+# - BQ_SECRET_TOKEN
+# - BQ_WEBHOOK_SECRET
+# - IMAGEKIT_PRIVATE_KEY
+# - GAS_EMAIL_WEBHOOK_URL
+# - GAS_EMAIL_SECRET
+# - GUEST_SESSION_SECRET
+# - IP_HASH_SALT
+# - TOOLS_R2_ACCESS_KEY_ID
+# - TOOLS_R2_SECRET_ACCESS_KEY
+# - TOOLS_PROCESSOR_SERVICE_TOKEN
+# - TOOLS_LOCAL_STORAGE_SECRET (local development only; never used in production)
+
+# Scheduled daily reset cohorts (enable in Credits/Reset phase).
+# Cloudflare Cron Triggers always run in UTC: 00:00 WIB (Asia/Jakarta, UTC+7) = 17:00 UTC (previous day).
+# 00:00 UTC = 07:00 WIB. Convert target WIB cohort windows carefully before enabling.
+# [triggers]
+# crons = ["*/5 * * * *"]

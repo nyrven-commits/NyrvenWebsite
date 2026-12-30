@@ -1,0 +1,38 @@
+# Dependencies and local environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+firebase-adminsdk*.json
+*service-account*.json
+secrets/
+.dev.vars
+!.dev.vars.example
+# Local preview Firebase config (contains a real API key; use the .example file)
+firebase-applet-config.json
+
+# Local AI Studio artifacts (not part of the project source)
+.aistudio/
+
+# Build and temporary output
+dist/
+frontend/dist/
+workers/api/.wrangler-dry-run/
+.wrangler/
+build/
+coverage/
+.cache/
+*.log
+*.zip
+.DS_Store
+Thumbs.db

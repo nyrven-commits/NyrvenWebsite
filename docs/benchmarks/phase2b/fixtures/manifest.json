@@ -1,0 +1,134 @@
+[
+  {
+    "id": "01-simple-two-color-logo",
+    "title": "Simple two-color logo",
+    "description": "Crisp two-color geometric mark on a flat background.",
+    "file": "01-simple-two-color-logo.png",
+    "width": 480,
+    "height": 480,
+    "mode": "RGBA",
+    "bytes": 23970,
+    "sha256": "36ab292235a7852ad2c95cbf89a7751e09e6c0c22d1e5d4e41688f993df04fcf"
+  },
+  {
+    "id": "02-complex-multicolor-logo",
+    "title": "Complex multi-color logo",
+    "description": "Badge mark with a 12-color radial burst, ribbon and accents.",
+    "file": "02-complex-multicolor-logo.png",
+    "width": 640,
+    "height": 640,
+    "mode": "RGBA",
+    "bytes": 105322,
+    "sha256": "4cb19978d80cbe9db628821ebdc4a8e10e221883d3ab8c666fac6501577cdea2"
+  },
+  {
+    "id": "03-transparent-illustration",
+    "title": "Transparent PNG illustration",
+    "description": "Rocket and planet cutout with transparent background and anti-aliased edges.",
+    "file": "03-transparent-illustration.png",
+    "width": 560,
+    "height": 560,
+    "mode": "RGBA",
+    "bytes": 57417,
+    "sha256": "1a872ae0ab3f7d7cb1f84dfdd63888711eee7ded146b46dca652d78a78af74a1"
+  },
+  {
+    "id": "04-pixel-art",
+    "title": "Pixel art",
+    "description": "32x32 sprite scaled 8x with a 16-color palette and hard pixel edges.",
+    "file": "04-pixel-art.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA",
+    "bytes": 1400,
+    "sha256": "f99f043e59383d7d66f403825658de9e0437744de7188298f7f80fe45d4d4740"
+  },
+  {
+    "id": "05-flat-vector-illustration",
+    "title": "Flat vector-style illustration",
+    "description": "Layered landscape with a limited flat palette and anti-aliased polygons.",
+    "file": "05-flat-vector-illustration.png",
+    "width": 720,
+    "height": 540,
+    "mode": "RGBA",
+    "bytes": 50578,
+    "sha256": "cec08bf590e55e07b83956ac835824482e8913a0980248f9293300086cb91875"
+  },
+  {
+    "id": "06-anime-illustration",
+    "title": "Anime illustration",
+    "description": "Cel-shaded character portrait with line work, eyes, hair highlights and pastel background.",
+    "file": "06-anime-illustration.png",
+    "width": 600,
+    "height": 720,
+    "mode": "RGBA",
+    "bytes": 100244,
+    "sha256": "0838f253405b63d4db61c25a46ce828c550447da7bfefe21c39da5710360dfdc"
+  },
+  {
+    "id": "07-gradient-illustration",
+    "title": "Gradient illustration",
+    "description": "Smooth multi-stop sky, radial sun glow and gradient hill layers.",
+    "file": "07-gradient-illustration.png",
+    "width": 640,
+    "height": 480,
+    "mode": "RGBA",
+    "bytes": 53481,
+    "sha256": "77b72e5e6146a50e75af227205bf99f2b85c129d4d94e72d3e6c6b755c57c41d"
+  },
+  {
+    "id": "08-photograph",
+    "title": "Photograph",
+    "description": "Pseudo-photographic landscape with atmosphere, terrain noise, reflections and grain.",
+    "file": "08-photograph.png",
+    "width": 640,
+    "height": 480,
+    "mode": "RGBA",
+    "bytes": 520859,
+    "sha256": "c63055533262f8cc6bb3467bb6d9ccc2d2e13263fbdb8857e1ed38aca15aeb0c"
+  },
+  {
+    "id": "09-thin-line-art",
+    "title": "Thin line art",
+    "description": "Monochrome botanical ink drawing with multiple line widths and hatching.",
+    "file": "09-thin-line-art.png",
+    "width": 640,
+    "height": 480,
+    "mode": "RGBA",
+    "bytes": 78598,
+    "sha256": "98473574f0cfa6df8f1f06d2ed4638d0c2c4541b20361c6723d4a9755b118a0d"
+  },
+  {
+    "id": "10-tiny-details",
+    "title": "Tiny details and isolated pixels",
+    "description": "1px dots, dotted lines, 1px checkerboard and 3x5 micro glyphs.",
+    "file": "10-tiny-details.png",
+    "width": 320,
+    "height": 240,
+    "mode": "RGBA",
+    "bytes": 2571,
+    "sha256": "99fd0dc0d064a8f41c6af84705006ecb63da3a9014b6243a18eef1cdd55935e3"
+  },
+  {
+    "id": "11-soft-transparent-edges",
+    "title": "Soft transparent edges",
+    "description": "Overlapping radial alpha blooms with smooth 8-bit transparency.",
+    "file": "11-soft-transparent-edges.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "bytes": 72602,
+    "sha256": "f022be87674070c4643579aa04b4167339103887b3e6667ac16a9a077e22234c"
+  },
+  {
+    "id": "12-high-resolution-artwork",
+    "title": "High-resolution artwork",
+    "description": "1600x1200 gradient-sky poster with layered skyline and hundreds of detail primitives.",
+    "file": "12-high-resolution-artwork.png",
+    "width": 1600,
+    "height": 1200,
+    "mode": "RGBA",
+    "bytes": 51108,
+    "sha256": "84358eecba11f4c08bc899068f8bd8dc8c66bfbf71025f825c3ea9f4764d1efc"
+  }
+]

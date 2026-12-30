@@ -1,0 +1,1313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwnerEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'nyrven.project@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isSafePhotoUrl(url) {
+      return url == ''
+        || url.matches('^https://.*')
+        || url.matches('^http://.*')
+        || url.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isSafeExternalUrl(url) {
+      return url == ''
+        || url.matches('^https://.*')
+        || url.matches('^http://.*');
+    }
+
+    function isSafeCtaHref(href) {
+      return href == ''
+        || href.matches('^/[^/].*')
+        || href == '/'
+        || href.matches('^https://.*')
+        || href.matches('^http://.*');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isVerifiedOwnerEmail()
+      );
+    }
+
+    function isModerator() {
+      return isSignedIn()
+        && isVerifiedEmail()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'moderator'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.emailVerified == true;
+    }
+
+    function isStaff() {
+      return isAdmin() || isModerator();
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'email',
+        'displayName',
+        'emailVerified',
+        'authProvider',
+        'role',
+        'tier',
+        'status',
+        'dailyCredits',
+        'dailyCap',
+        'purchasedCredits',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'email',
+        'displayName',
+        'bio',
+        'photoURL',
+        'emailVerified',
+        'authProvider',
+        'role',
+        'tier',
+        'xp',
+        'status',
+        'dailyCredits',
+        'dailyCap',
+        'purchasedCredits',
+        'statusReason',
+        'suspendedUntil',
+        'displayNameChangedAt',
+        'lastPurchaseId',
+        'createdAt',
+        'updatedAt',
+        'lastLoginAt'
+      ])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+      && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+      && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 65536 && isSafePhotoUrl(data.photoURL)))
+      && data.emailVerified is bool
+      && data.authProvider in ['password', 'google']
+      && data.role in ['user', 'moderator', 'admin']
+      && data.tier is int && data.tier >= 1 && data.tier <= 10
+      && (!('xp' in data) || (data.xp is number && data.xp >= 0 && data.xp <= 10000000))
+      && data.status in ['active', 'suspended', 'banned']
+      && data.dailyCredits is number && data.dailyCredits >= 0 && data.dailyCredits <= 1000000
+      && data.dailyCap is number && data.dailyCap >= 0 && data.dailyCap <= 1000000
+      && data.purchasedCredits is number && data.purchasedCredits >= 0 && data.purchasedCredits <= 10000000
+      && (!('statusReason' in data) || (data.statusReason is string && data.statusReason.size() <= 300))
+      && (!('suspendedUntil' in data) || (data.suspendedUntil is string && data.suspendedUntil.size() <= 64))
+      && (!('displayNameChangedAt' in data) || data.displayNameChangedAt is timestamp)
+      && (!('lastPurchaseId' in data) || isValidId(data.lastPurchaseId))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('lastLoginAt' in data) || data.lastLoginAt is timestamp);
+    }
+
+    function isValidCreditLedgerEntry(data) {
+      return data.keys().hasAll([
+        'id',
+        'uid',
+        'type',
+        'walletSource',
+        'title',
+        'amountDelta',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'uid',
+        'type',
+        'walletSource',
+        'title',
+        'subtitle',
+        'toolId',
+        'amountDelta',
+        'dailyDelta',
+        'purchasedDelta',
+        'balanceAfterDaily',
+        'balanceAfterPurchased',
+        'referenceId',
+        'note',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.uid)
+      && data.type in ['spend', 'purchase', 'refill', 'refund', 'adjustment']
+      && data.walletSource in ['daily', 'purchased', 'mixed', 'system']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160))
+      && (!('toolId' in data) || (data.toolId is string && data.toolId.size() <= 80))
+      && data.amountDelta is number && data.amountDelta >= -10000000 && data.amountDelta <= 10000000
+      && (!('dailyDelta' in data) || (data.dailyDelta is number && data.dailyDelta >= -1000000 && data.dailyDelta <= 1000000))
+      && (!('purchasedDelta' in data) || (data.purchasedDelta is number && data.purchasedDelta >= -10000000 && data.purchasedDelta <= 10000000))
+      && (!('balanceAfterDaily' in data) || (data.balanceAfterDaily is number && data.balanceAfterDaily >= 0 && data.balanceAfterDaily <= 1000000))
+      && (!('balanceAfterPurchased' in data) || (data.balanceAfterPurchased is number && data.balanceAfterPurchased >= 0 && data.balanceAfterPurchased <= 10000000))
+      && (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 120))
+      && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidToolActivityRecord(data) {
+      return data.keys().hasAll([
+        'id',
+        'uid',
+        'toolId',
+        'toolName',
+        'category',
+        'status',
+        'creditsUsed',
+        'walletSource',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'uid',
+        'toolId',
+        'toolName',
+        'category',
+        'status',
+        'creditsUsed',
+        'walletSource',
+        'xpEarned',
+        'summary',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.uid)
+      && data.toolId is string && data.toolId.size() >= 1 && data.toolId.size() <= 80
+      && data.toolName is string && data.toolName.size() >= 1 && data.toolName.size() <= 120
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+      && data.status in ['completed', 'failed', 'refunded']
+      && data.creditsUsed is number && data.creditsUsed >= 0 && data.creditsUsed <= 1000000
+      && data.walletSource in ['daily', 'purchased', 'mixed', 'unlimited']
+      && (!('xpEarned' in data) || (data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 100000))
+      && (!('summary' in data) || (data.summary is string && data.summary.size() <= 240))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidPurchaseRecord(data) {
+      return data.keys().hasAll([
+        'id',
+        'uid',
+        'packageName',
+        'creditsAdded',
+        'amountIdr',
+        'paymentMethod',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'uid',
+        'packageName',
+        'creditsAdded',
+        'amountIdr',
+        'paymentMethod',
+        'status',
+        'referenceCode',
+        'transactionId',
+        'invoiceId',
+        'feeAmountIdr',
+        'totalAmountIdr',
+        'xpEarned',
+        'expiresAt',
+        'createdAt',
+        'paidAt',
+        'reconciledAt',
+        'reconciledBy',
+        'providerStatus'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.uid)
+      && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 100
+      && data.creditsAdded is number && data.creditsAdded >= 0 && data.creditsAdded <= 10000000
+      && data.amountIdr is number && data.amountIdr >= 0 && data.amountIdr <= 1000000000
+      && data.paymentMethod in ['qris', 'sociabuzz', 'paypal', 'admin_grant']
+      && data.status in ['paid', 'pending', 'expired', 'failed']
+      && (!('referenceCode' in data) || (data.referenceCode is string && data.referenceCode.size() <= 120))
+      && (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 120))
+      && (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 120))
+      && (!('feeAmountIdr' in data) || (data.feeAmountIdr is number && data.feeAmountIdr >= 0 && data.feeAmountIdr <= 10000000))
+      && (!('totalAmountIdr' in data) || (data.totalAmountIdr is number && data.totalAmountIdr >= 0 && data.totalAmountIdr <= 1000000000))
+      && (!('xpEarned' in data) || (data.xpEarned is number && data.xpEarned >= 0 && data.xpEarned <= 100000))
+      && (!('expiresAt' in data) || data.expiresAt is timestamp)
+      && data.createdAt is timestamp
+      && (!('paidAt' in data) || data.paidAt is timestamp)
+      && (!('reconciledAt' in data) || data.reconciledAt is timestamp)
+      && (!('reconciledBy' in data) || (data.reconciledBy is string && data.reconciledBy.size() <= 120))
+      && (!('providerStatus' in data) || (data.providerStatus is string && data.providerStatus.size() <= 40));
+    }
+
+    function isValidUserAnnouncement(data) {
+      return data.keys().hasAll([
+        'id',
+        'uid',
+        'priority',
+        'title',
+        'message',
+        'read',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'uid',
+        'priority',
+        'title',
+        'message',
+        'badgeLabel',
+        'ctaLabel',
+        'ctaHref',
+        'read',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.uid)
+      && data.priority in ['gold', 'info', 'account']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+      && (!('badgeLabel' in data) || (data.badgeLabel is string && data.badgeLabel.size() <= 40))
+      && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
+      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200 && isSafeCtaHref(data.ctaHref)))
+      && data.read is bool
+      && data.createdAt is timestamp
+      && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidModerationNote(data) {
+      return data.keys().hasAll([
+        'id',
+        'uid',
+        'authorUid',
+        'authorName',
+        'authorRole',
+        'category',
+        'visibility',
+        'text',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'uid',
+        'authorUid',
+        'authorName',
+        'authorRole',
+        'category',
+        'visibility',
+        'text',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.uid)
+      && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.authorRole in ['admin', 'moderator']
+      && data.category in ['General', 'Billing', 'Abuse', 'Verification']
+      && data.visibility == 'internal'
+      && data.text is string && data.text.size() >= 1 && data.text.size() <= 600
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAdminAuditLog(data) {
+      return data.keys().hasAll([
+        'id',
+        'actorUid',
+        'actorName',
+        'actorRole',
+        'action',
+        'targetUid',
+        'targetLabel',
+        'summary',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'actorUid',
+        'actorName',
+        'actorRole',
+        'action',
+        'targetUid',
+        'targetLabel',
+        'summary',
+        'reason',
+        'referenceId',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.actorUid)
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+      && data.actorRole in ['admin', 'moderator']
+      && data.action in [
+        'CREDIT_GRANT',
+        'CREDIT_DEDUCT',
+        'DAILY_RESET',
+        'XP_ADJUST',
+        'STATUS_SUSPEND',
+        'STATUS_RESTORE',
+        'STATUS_BAN',
+        'STATUS_UNBAN',
+        'ROLE_UPDATE',
+        'MOD_NOTE',
+        'ADMIN_BOOTSTRAP',
+        'PAYMENT_RECONCILE',
+        'WEBHOOK_RETRY',
+        'PRICING_PUBLISH',
+        'RESET_CYCLE_RUN',
+        'TOOL_CONFIG_UPDATE',
+        'TOOL_RUN_REFUND',
+        'ANNOUNCEMENT_PUBLISH',
+        'CMS_PROJECT_SAVE',
+        'CMS_MINI_SAVE',
+        'CMS_CHANGELOG_SAVE',
+        'TIER_CONFIG_UPDATE',
+        'SYSTEM_SETTINGS_UPDATE'
+      ]
+      && isValidId(data.targetUid)
+      && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 120
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+      && (!('reason' in data) || (data.reason is string && data.reason.size() <= 300))
+      && (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 120))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+        'id',
+        'version',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'version',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'updatedAt'
+      ])
+      && data.id in ['pricing', 'daily_reset', 'webhook_monitoring', 'tools_catalog', 'docs_cms', 'tiers_config', 'system_settings']
+      && data.version is int && data.version >= 1 && data.version <= 1000000
+      && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 65536
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 120
+      && isValidId(data.updatedByUid)
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioAnnouncement(data) {
+      return data.keys().hasAll([
+        'id',
+        'title',
+        'message',
+        'severity',
+        'priority',
+        'audience',
+        'publishState',
+        'deliveryCount',
+        'authorUid',
+        'authorName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'title',
+        'message',
+        'severity',
+        'priority',
+        'audience',
+        'tierMin',
+        'tierMax',
+        'targetUid',
+        'badgeLabel',
+        'ctaLabel',
+        'ctaHref',
+        'publishState',
+        'deliveryCount',
+        'authorUid',
+        'authorName',
+        'createdAt',
+        'updatedAt',
+        'publishedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 1200
+      && data.severity in ['info', 'success', 'warning', 'critical']
+      && data.priority in ['gold', 'info', 'account']
+      && data.audience in ['public_and_registered', 'all_registered', 'tier_range', 'specific_user']
+      && (!('tierMin' in data) || (data.tierMin is int && data.tierMin >= 1 && data.tierMin <= 10))
+      && (!('tierMax' in data) || (data.tierMax is int && data.tierMax >= 1 && data.tierMax <= 10))
+      && (!('targetUid' in data) || (data.targetUid is string && data.targetUid.size() <= 128))
+      && (!('badgeLabel' in data) || (data.badgeLabel is string && data.badgeLabel.size() <= 40))
+      && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
+      && (!('ctaHref' in data) || (data.ctaHref is string && data.ctaHref.size() <= 200 && isSafeCtaHref(data.ctaHref)))
+      && data.publishState in ['Draft', 'Published', 'Archived']
+      && data.deliveryCount is int && data.deliveryCount >= 0 && data.deliveryCount <= 1000000
+      && isValidId(data.authorUid)
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('publishedAt' in data) || data.publishedAt is timestamp);
+    }
+
+    function isValidCmsProject(data) {
+      return data.keys().hasAll([
+        'slug',
+        'name',
+        'version',
+        'status',
+        'publishState',
+        'category',
+        'summary',
+        'icon',
+        'accent',
+        'updatedAtLabel',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'slug',
+        'name',
+        'version',
+        'status',
+        'publishState',
+        'category',
+        'summary',
+        'icon',
+        'accent',
+        'externalUrl',
+        'updatedAtLabel',
+        'sortOrder',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'publishedAt'
+      ])
+      && isValidId(data.slug)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.version is string && data.version.size() >= 1 && data.version.size() <= 40
+      && data.status in ['ACTIVE', 'BETA', 'ARCHIVED', 'CONCEPT', 'ENDED']
+      && data.publishState in ['Draft', 'Published', 'Archived']
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+      && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 64
+      && data.accent in ['cyan', 'magenta', 'purple', 'green', 'blue', 'orange']
+      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300 && isSafeExternalUrl(data.externalUrl)))
+      && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 1 && data.updatedAtLabel.size() <= 40
+      && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000))
+      && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 32768
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80
+      && isValidId(data.updatedByUid)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('publishedAt' in data) || data.publishedAt is timestamp);
+    }
+
+    function isValidCmsMiniProject(data) {
+      return data.keys().hasAll([
+        'slug',
+        'name',
+        'tag',
+        'status',
+        'publishState',
+        'summary',
+        'icon',
+        'updatedAtLabel',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'slug',
+        'name',
+        'tag',
+        'status',
+        'publishState',
+        'summary',
+        'icon',
+        'externalUrl',
+        'updatedAtLabel',
+        'sortOrder',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'publishedAt'
+      ])
+      && isValidId(data.slug)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 60
+      && data.status in ['ACTIVE', 'BETA', 'ARCHIVED', 'CONCEPT', 'ENDED']
+      && data.publishState in ['Draft', 'Published', 'Archived']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+      && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 64
+      && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 300 && isSafeExternalUrl(data.externalUrl)))
+      && data.updatedAtLabel is string && data.updatedAtLabel.size() >= 1 && data.updatedAtLabel.size() <= 40
+      && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000))
+      && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 32768
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80
+      && isValidId(data.updatedByUid)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('publishedAt' in data) || data.publishedAt is timestamp);
+    }
+
+    function isValidCmsChangelogEntry(data) {
+      return data.keys().hasAll([
+        'id',
+        'version',
+        'date',
+        'title',
+        'category',
+        'publishState',
+        'summary',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'version',
+        'date',
+        'title',
+        'category',
+        'tag',
+        'highlight',
+        'publishState',
+        'summary',
+        'sortOrder',
+        'payloadJson',
+        'updatedBy',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt',
+        'publishedAt'
+      ])
+      && isValidId(data.id)
+      && data.version is string && data.version.size() >= 1 && data.version.size() <= 40
+      && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.category in ['Release', 'Improvement', 'Fix', 'Design', 'Infrastructure']
+      && (!('tag' in data) || (data.tag is string && data.tag.size() <= 60))
+      && (!('highlight' in data) || data.highlight is bool)
+      && data.publishState in ['Draft', 'Published', 'Archived']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+      && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000))
+      && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 32768
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 80
+      && isValidId(data.updatedByUid)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp
+      && (!('publishedAt' in data) || data.publishedAt is timestamp);
+    }
+
+    function isValidPricingVersion(data) {
+      return data.keys().hasAll([
+        'id',
+        'version',
+        'actorUid',
+        'actorName',
+        'summary',
+        'reason',
+        'snapshotJson',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'version',
+        'actorUid',
+        'actorName',
+        'summary',
+        'reason',
+        'snapshotJson',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && data.version is int && data.version >= 1 && data.version <= 1000000
+      && isValidId(data.actorUid)
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+      && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300
+      && data.snapshotJson is string && data.snapshotJson.size() >= 2 && data.snapshotJson.size() <= 32768
+      && data.createdAt is timestamp;
+    }
+
+    function isValidWebhookEvent(data) {
+      return data.keys().hasAll([
+        'id',
+        'eventType',
+        'provider',
+        'signatureStatus',
+        'processingStatus',
+        'httpCode',
+        'attempts',
+        'sanitizedPayloadJson',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'eventType',
+        'provider',
+        'transactionId',
+        'invoiceId',
+        'signatureStatus',
+        'processingStatus',
+        'httpCode',
+        'attempts',
+        'idempotencyKey',
+        'signatureFingerprint',
+        'sanitizedPayloadJson',
+        'errorMessage',
+        'receivedAt',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 80
+      && data.provider == 'buatqris'
+      && (!('transactionId' in data) || (data.transactionId is string && data.transactionId.size() <= 120))
+      && (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 120))
+      && data.signatureStatus in ['valid', 'invalid', 'missing', 'skipped_sandbox']
+      && data.processingStatus in ['processed', 'ignored_duplicate', 'ignored_sandbox', 'failed', 'pending_retry', 'retried_ok']
+      && data.httpCode is int && data.httpCode >= 100 && data.httpCode <= 599
+      && data.attempts is int && data.attempts >= 1 && data.attempts <= 100
+      && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 128))
+      && (!('signatureFingerprint' in data) || (data.signatureFingerprint is string && data.signatureFingerprint.size() <= 64))
+      && data.sanitizedPayloadJson is string && data.sanitizedPayloadJson.size() >= 2 && data.sanitizedPayloadJson.size() <= 16384
+      && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 300))
+      && (!('receivedAt' in data) || data.receivedAt is timestamp)
+      && data.createdAt is timestamp
+      && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidDailyResetCycle(data) {
+      return data.keys().hasAll([
+        'id',
+        'cycleDateWib',
+        'cohortId',
+        'cohortWindow',
+        'status',
+        'eligibleAccounts',
+        'accountsRefilled',
+        'alreadyAtCap',
+        'guestsExcluded',
+        'failedAccounts',
+        'totalCreditsRestored',
+        'durationMs',
+        'executedByUid',
+        'executedByName',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'cycleDateWib',
+        'cohortId',
+        'cohortWindow',
+        'status',
+        'eligibleAccounts',
+        'accountsRefilled',
+        'alreadyAtCap',
+        'guestsExcluded',
+        'failedAccounts',
+        'totalCreditsRestored',
+        'durationMs',
+        'executedByUid',
+        'executedByName',
+        'notes',
+        'createdAt'
+      ])
+      && isValidId(data.id)
+      && data.cycleDateWib is string && data.cycleDateWib.size() >= 4 && data.cycleDateWib.size() <= 32
+      && data.cohortId is string && data.cohortId.size() >= 1 && data.cohortId.size() <= 40
+      && data.cohortWindow is string && data.cohortWindow.size() >= 1 && data.cohortWindow.size() <= 64
+      && data.status in ['completed', 'partial', 'failed', 'scheduled']
+      && data.eligibleAccounts is int && data.eligibleAccounts >= 0 && data.eligibleAccounts <= 1000000
+      && data.accountsRefilled is int && data.accountsRefilled >= 0 && data.accountsRefilled <= 1000000
+      && data.alreadyAtCap is int && data.alreadyAtCap >= 0 && data.alreadyAtCap <= 1000000
+      && data.guestsExcluded is int && data.guestsExcluded >= 0 && data.guestsExcluded <= 1000000
+      && data.failedAccounts is int && data.failedAccounts >= 0 && data.failedAccounts <= 1000000
+      && data.totalCreditsRestored is number && data.totalCreditsRestored >= 0 && data.totalCreditsRestored <= 1000000000
+      && data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000
+      && isValidId(data.executedByUid)
+      && data.executedByName is string && data.executedByName.size() >= 1 && data.executedByName.size() <= 80
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+      && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isStaff());
+      allow list: if isStaff();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && request.auth.token.email is string
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && (
+          (incoming().role == 'user' && incoming().tier == 1) ||
+          (isVerifiedOwnerEmail() && incoming().role == 'admin' && incoming().tier == 10)
+        )
+        && (!('xp' in incoming()) || incoming().xp == 0)
+        && incoming().status == 'active'
+        && incoming().dailyCredits == 1000
+        && incoming().dailyCap == 1000
+        && incoming().purchasedCredits == 0
+        && incoming().emailVerified == (request.auth.token.email_verified == true)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (
+          (
+            isAdmin()
+            && (
+              existing().email.lower() != 'nyrven.project@gmail.com' ||
+              (incoming().role == 'admin' && incoming().status == 'active' && incoming().tier == 10)
+            )
+          ) ||
+          (
+            isModerator()
+            && userId != request.auth.uid
+            && existing().role == 'user'
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().emailVerified == existing().emailVerified
+            && incoming().authProvider == existing().authProvider
+            && incoming().role == existing().role
+            && incoming().tier == existing().tier
+            && (
+              (!('xp' in incoming()) && !('xp' in existing())) ||
+              (('xp' in incoming()) && ('xp' in existing()) && incoming().xp == existing().xp)
+            )
+            && incoming().dailyCredits == existing().dailyCredits
+            && incoming().dailyCap == existing().dailyCap
+            && incoming().purchasedCredits == existing().purchasedCredits
+            && incoming().displayName == existing().displayName
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && existing().status != 'banned'
+            && incoming().status in ['active', 'suspended']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'statusReason',
+              'suspendedUntil',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(userId)
+            && existing().status == 'active'
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().authProvider == existing().authProvider
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().dailyCredits == existing().dailyCredits
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              (
+                // Standard profile update (displayName/bio/photoURL/emailVerified/lastLoginAt)
+                incoming().tier == existing().tier
+                && (
+                  (!('xp' in incoming()) && !('xp' in existing())) ||
+                  (('xp' in incoming()) && ('xp' in existing()) && incoming().xp == existing().xp)
+                )
+                && incoming().dailyCap == existing().dailyCap
+                && incoming().purchasedCredits == existing().purchasedCredits
+                && (
+                  incoming().emailVerified == existing().emailVerified ||
+                  (isVerifiedEmail() && incoming().emailVerified == true)
+                )
+                && (
+                  incoming().displayName == existing().displayName
+                    ? (
+                      (!('displayNameChangedAt' in incoming()) && !('displayNameChangedAt' in existing())) ||
+                      (('displayNameChangedAt' in incoming()) && ('displayNameChangedAt' in existing()) && incoming().displayNameChangedAt == existing().displayNameChangedAt)
+                    )
+                    : (
+                      ('displayNameChangedAt' in incoming())
+                      && incoming().displayNameChangedAt == request.time
+                      && (
+                        !('displayNameChangedAt' in existing()) ||
+                        request.time >= existing().displayNameChangedAt + duration.value(14, 'd')
+                      )
+                    )
+                )
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'displayNameChangedAt',
+                  'bio',
+                  'photoURL',
+                  'emailVerified',
+                  'lastLoginAt',
+                  'updatedAt'
+                ])
+              ) ||
+              (
+                // Atomic QRIS credit purchase settlement bound to a single pending -> paid purchase
+                ('lastPurchaseId' in incoming())
+                && isValidId(incoming().lastPurchaseId)
+                && incoming().emailVerified == existing().emailVerified
+                && incoming().displayName == existing().displayName
+                && exists(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId))
+                && get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.status == 'pending'
+                && get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.uid == userId
+                && getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.status == 'paid'
+                && incoming().purchasedCredits == existing().purchasedCredits + get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.creditsAdded
+                && (
+                  ('xp' in incoming())
+                  && incoming().xp == (('xp' in existing()) ? existing().xp : 0) + int(get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.amountIdr / 1000)
+                )
+                && (
+                  existing().tier == 10
+                    ? (incoming().tier == 10 && incoming().dailyCap == existing().dailyCap)
+                    : (incoming().tier >= existing().tier && incoming().tier <= 9 && incoming().dailyCap >= existing().dailyCap && incoming().dailyCap <= 4000)
+                )
+                && get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.amountIdr >= get(/databases/$(database)/documents/users/$(userId)/purchases/$(incoming().lastPurchaseId)).data.creditsAdded * 4
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'purchasedCredits',
+                  'xp',
+                  'tier',
+                  'dailyCap',
+                  'lastPurchaseId',
+                  'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && existing().email.lower() != 'nyrven.project@gmail.com';
+
+      match /credit_ledger/{txId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(txId)
+          && (isOwner(userId) || isStaff())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && (isOwner(userId) || isStaff()) && resource.data.uid == userId;
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(txId)
+          && isValidCreditLedgerEntry(incoming())
+          && incoming().uid == userId
+          && incoming().id == txId
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().type == 'purchase'
+              && incoming().walletSource == 'purchased'
+              && incoming().createdAt == request.time
+              && exists(/databases/$(database)/documents/users/$(userId)/purchases/$(txId))
+              && get(/databases/$(database)/documents/users/$(userId)/purchases/$(txId)).data.status == 'pending'
+              && getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(txId)).data.status == 'paid'
+              && incoming().amountDelta == get(/databases/$(database)/documents/users/$(userId)/purchases/$(txId)).data.creditsAdded
+            )
+          );
+        allow update: if isAdmin()
+          && isValidId(userId)
+          && isValidId(txId)
+          && isValidCreditLedgerEntry(incoming())
+          && incoming().uid == userId
+          && incoming().id == txId;
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(txId);
+      }
+
+      match /tool_activity/{activityId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(activityId)
+          && (isOwner(userId) || isStaff())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && (isOwner(userId) || isStaff()) && resource.data.uid == userId;
+        allow create, update: if isAdmin()
+          && isValidId(userId)
+          && isValidId(activityId)
+          && isValidToolActivityRecord(incoming())
+          && incoming().uid == userId
+          && incoming().id == activityId;
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(activityId);
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(purchaseId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin()) && resource.data.uid == userId;
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(purchaseId)
+          && isValidPurchaseRecord(incoming())
+          && incoming().uid == userId
+          && incoming().id == purchaseId
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && get(/databases/$(database)/documents/users/$(userId)).data.status == 'active'
+              && incoming().paymentMethod == 'qris'
+              && incoming().status == 'pending'
+              && incoming().creditsAdded >= 500 && incoming().creditsAdded <= 200000
+              && incoming().amountIdr >= 2500 && incoming().amountIdr <= 1000000
+              && incoming().amountIdr >= incoming().creditsAdded * 4
+              && incoming().createdAt == request.time
+              && !('paidAt' in incoming())
+            )
+          );
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(purchaseId)
+          && isValidPurchaseRecord(incoming())
+          && incoming().uid == userId
+          && incoming().id == purchaseId
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && existing().uid == userId
+              && existing().status == 'pending'
+              && incoming().packageName == existing().packageName
+              && incoming().creditsAdded == existing().creditsAdded
+              && incoming().amountIdr == existing().amountIdr
+              && incoming().paymentMethod == existing().paymentMethod
+              && incoming().createdAt == existing().createdAt
+              && (
+                (
+                  incoming().status in ['expired', 'failed']
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+                ) ||
+                (
+                  incoming().status == 'paid'
+                  && ('paidAt' in incoming())
+                  && incoming().paidAt == request.time
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAt', 'referenceCode'])
+                  && getAfter(/databases/$(database)/documents/users/$(userId)).data.lastPurchaseId == purchaseId
+                  && getAfter(/databases/$(database)/documents/users/$(userId)).data.purchasedCredits == get(/databases/$(database)/documents/users/$(userId)).data.purchasedCredits + existing().creditsAdded
+                )
+              )
+            )
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(purchaseId);
+      }
+
+      match /announcements/{announcementId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(announcementId)
+          && (isOwner(userId) || isStaff())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && (isOwner(userId) || isStaff()) && resource.data.uid == userId;
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(announcementId)
+          && isValidUserAnnouncement(incoming())
+          && incoming().uid == userId
+          && incoming().id == announcementId
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().priority == 'gold'
+              && incoming().read == false
+              && incoming().createdAt == request.time
+              && ('lastPurchaseId' in getAfter(/databases/$(database)/documents/users/$(userId)).data)
+              && announcementId == 'ann_' + getAfter(/databases/$(database)/documents/users/$(userId)).data.lastPurchaseId
+              && get(/databases/$(database)/documents/users/$(userId)/purchases/$(getAfter(/databases/$(database)/documents/users/$(userId)).data.lastPurchaseId)).data.status == 'pending'
+              && getAfter(/databases/$(database)/documents/users/$(userId)/purchases/$(getAfter(/databases/$(database)/documents/users/$(userId)).data.lastPurchaseId)).data.status == 'paid'
+            )
+          );
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(announcementId)
+          && isValidUserAnnouncement(incoming())
+          && incoming().uid == userId
+          && incoming().id == announcementId
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && existing().uid == userId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+              && incoming().read is bool
+              && incoming().updatedAt == request.time
+            )
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(announcementId);
+      }
+
+      match /moderation_notes/{noteId} {
+        allow get: if isStaff()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isStaff() && resource.data.uid == userId;
+        allow create: if isStaff()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isValidModerationNote(incoming())
+          && incoming().uid == userId
+          && incoming().id == noteId
+          && incoming().authorUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && (isAdmin() || incoming().authorRole == 'moderator');
+        allow update, delete: if isAdmin() && isValidId(userId) && isValidId(noteId);
+      }
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow get: if isStaff() && isValidId(logId);
+      allow list: if isStaff();
+      allow create: if isStaff()
+        && isValidId(logId)
+        && isValidAdminAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isModerator()
+            && incoming().actorRole == 'moderator'
+            && incoming().action in ['STATUS_SUSPEND', 'STATUS_RESTORE', 'MOD_NOTE']
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && (configId in ['pricing', 'tools_catalog', 'docs_cms', 'tiers_config', 'system_settings'] || isStaff());
+      allow list: if isStaff();
+      allow create, update: if isAdmin()
+        && isValidId(configId)
+        && isValidAppConfig(incoming())
+        && incoming().id == configId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /pricing_versions/{versionId} {
+      allow get: if isStaff() && isValidId(versionId);
+      allow list: if isStaff();
+      allow create: if isAdmin()
+        && isValidId(versionId)
+        && isValidPricingVersion(incoming())
+        && incoming().id == versionId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /webhook_events/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(eventId)
+        && isValidWebhookEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(eventId)
+        && isValidWebhookEvent(incoming())
+        && incoming().id == eventId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /daily_reset_cycles/{cycleId} {
+      allow get: if isStaff() && isValidId(cycleId);
+      allow list: if isStaff();
+      allow create: if isAdmin()
+        && isValidId(cycleId)
+        && isValidDailyResetCycle(incoming())
+        && incoming().id == cycleId
+        && incoming().executedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(cycleId)
+        && isValidDailyResetCycle(incoming())
+        && incoming().id == cycleId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if false;
+    }
+
+    match /studio_announcements/{annId} {
+      allow get: if isValidId(annId) && (
+        isStaff() ||
+        (
+          existing().publishState == 'Published' &&
+          (
+            existing().audience == 'public_and_registered' ||
+            (isSignedIn() && existing().audience == 'all_registered')
+          )
+        )
+      );
+      allow list: if isStaff() || (
+        resource.data.publishState == 'Published' &&
+        (
+          resource.data.audience == 'public_and_registered' ||
+          (isSignedIn() && resource.data.audience in ['public_and_registered', 'all_registered'])
+        )
+      );
+      allow create: if isAdmin()
+        && isValidId(annId)
+        && isValidStudioAnnouncement(incoming())
+        && incoming().id == annId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(annId)
+        && isValidStudioAnnouncement(incoming())
+        && incoming().id == annId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /cms_projects/{slug} {
+      allow get: if isValidId(slug) && (existing().publishState == 'Published' || isStaff());
+      allow list: if resource.data.publishState == 'Published' || isStaff();
+      allow create: if isAdmin()
+        && isValidId(slug)
+        && isValidCmsProject(incoming())
+        && incoming().slug == slug
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(slug)
+        && isValidCmsProject(incoming())
+        && incoming().slug == slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /cms_mini_projects/{slug} {
+      allow get: if isValidId(slug) && (existing().publishState == 'Published' || isStaff());
+      allow list: if resource.data.publishState == 'Published' || isStaff();
+      allow create: if isAdmin()
+        && isValidId(slug)
+        && isValidCmsMiniProject(incoming())
+        && incoming().slug == slug
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(slug)
+        && isValidCmsMiniProject(incoming())
+        && incoming().slug == slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /cms_changelog/{entryId} {
+      allow get: if isValidId(entryId) && (existing().publishState == 'Published' || isStaff());
+      allow list: if resource.data.publishState == 'Published' || isStaff();
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidCmsChangelogEntry(incoming())
+        && incoming().id == entryId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(entryId)
+        && isValidCmsChangelogEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // CollectionGroup queries for Admin Control Center Overview & Analytics
+    match /{path=**}/purchases/{purchaseId} {
+      allow get, list: if isAdmin();
+    }
+
+    match /{path=**}/credit_ledger/{txId} {
+      allow get, list: if isStaff();
+    }
+
+    match /{path=**}/tool_activity/{activityId} {
+      allow get, list: if isStaff();
+    }
+
+    match /{path=**}/announcements/{announcementId} {
+      allow get, list: if isStaff();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, write: if false;
+    }
+
+    match /auth_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "width": 256,
+  "height": 256,
+  "pixelCount": 65536,
+  "uniqueColors": 14,
+  "uniqueColorsExact": true,
+  "dominantPalette": [
+    {
+      "hex": "#1D4ED8",
+      "rgb": [
+        29,
+        78,
+        216
+      ],
+      "share": 0.3037
+    },
+    {
+      "hex": "#38BDF8",
+      "rgb": [
+        56,
+        189,
+        248
+      ],
+      "share": 0.1494
+    },
+    {
+      "hex": "#0284C7",
+      "rgb": [
+        2,
+        132,
+        199
+      ],
+      "share": 0.1465
+    },
+    {
+      "hex": "#16A34A",
+      "rgb": [
+        22,
+        163,
+        74
+      ],
+      "share": 0.125
+    },
+    {
+      "hex": "#7DD3FC",
+      "rgb": [
+        125,
+        211,
+        252
+      ],
+      "share": 0.0967
+    },
+    {
+      "hex": "#166534",
+      "rgb": [
+        22,
+        101,
+        52
+      ],
+      "share": 0.0703
+    },
+    {
+      "hex": "#F8FAFC",
+      "rgb": [
+        248,
+        250,
+        252
+      ],
+      "share": 0.0342
+    },
+    {
+      "hex": "#FDE047",
+      "rgb": [
+        253,
+        224,
+        71
+      ],
+      "share": 0.0293
+    }
+  ],
+  "hasAlpha": false,
+  "alpha": {
+    "transparentRatio": 0,
+    "semiTransparentRatio": 0,
+    "opaqueRatio": 1,
+    "uniqueAlphaValues": 1,
+    "meanAlpha": 255,
+    "hasSoftTransparency": false
+  },
+  "edgeDensity": 0.0867,
+  "gradientDensity": 0.01799,
+  "flatPixelRatio": 0.93781,
+  "connectedRegions": 98,
+  "largeRegions": 98,
+  "smallRegionRatio": 0,
+  "isolatedPixelRatio": 0,
+  "colorEntropy": 2.927,
+  "colorfulness": 142.04,
+  "monochromeRatio": 0.0381,
+  "noiseLevel": 0,
+  "noiseMean": 2.428,
+  "suggestedBinaryThreshold": 127,
+  "estimatedMemoryMb": 2,
+  "category": "pixel-art",
+  "categoryLabel": "Pixel art",
+  "categoryReason": "14 flat colors, 94% flat pixels and crisp low-gradient edges",
+  "recommendedMode": "pixel-perfect",
+  "recommendedPreset": "pixel-art",
+  "recommendations": [
+    "Start with Pixel-Perfect Geometry: coordinates and RGBA runs stay exact as SVG rectangles.",
+    "For crisp pixel art, Pixel-Perfect Geometry keeps every pixel block exact."
+  ],
+  "warnings": []
+}

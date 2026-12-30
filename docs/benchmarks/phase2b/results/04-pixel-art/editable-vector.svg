@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generator: VTracer 1.1.0 -->
+<!-- Output type: Editable Vector / Traced paths (approximate reconstruction, not embedded raster). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<rect x="0" y="0" width="256" height="256" fill="#1D4ED8"/>
+<path d="M208,16h8v8h16V40h8V56h-8v8H216v8h-8V64H192V48h-8V40h8V24h8V16h8ZM24,64V56h8v8H24Zm0,0v8H16V64h8Zm8,0H48v8H32V64Zm160,0v8h-8V64h8Zm64,16V0H0V80H120V72h16v8H256ZM104,8h8v8h-8V8ZM16,16h8v8H16V16Zm136,8h8v8h-8V24ZM56,32h8v8H56V32Zm24,8h8v8H80V40Zm88,0h8v8h-8V40ZM128,56h8v8h-8V56Z" fill="#1D4ED8"/>
+<g fill="#F8FAFC">
+<path d="M104,8v8h8V8h-8Z"/>
+<path d="M16,16v8h8V16H16Z"/>
+<path d="M200,24h8V16h-8v8Z"/>
+</g>
+<path d="M240,48V40h-8V24H216V16h-8v8H192V40h-8v8h8V64h16v8h8V64h16V48h8Z" fill="#FDE047"/>
+<g fill="#F8FAFC">
+<path d="M152,24v8h8V24h-8Z"/>
+<path d="M56,32v8h8V32H56Z"/>
+<path d="M80,40v8h8V40H80Z"/>
+<path d="M168,40v8h8V40h-8Z"/>
+<path d="M232,56h8V48h-8v8Z"/>
+<path d="M32,64V56H24v8H16v8h8V64h8v8H48V64H32Z"/>
+<path d="M128,56v8h8V56h-8Z"/>
+<path d="M192,64h-8v8h8V64Z"/>
+<path d="M120,80h-8v8h8V80h16v8h8V80h-8V72H120v8Z"/>
+</g>
+<path d="M112,80H0v32H256V80H144v8h-8V80H120v8h-8V80Z" fill="#0284C7"/>
+<path d="M256,112H0v32H160v-8h8v-8h16v8h8v8h64V112Z" fill="#38BDF8"/>
+<path d="M184,136v-8H168v8h-8v8h-8v8h-8v8h16v16h-8v8h-8v8h-8v-8H120v8h-8v-8h-8v-8H96v8H88v16H80v24H192V200h8V184h-8v8h-8v8H168V184h-8v-8h8v-8h8v8h16v-8h8v-8h8v-8H192V136h-8Zm0,0v8h-8v-8h8Zm-8,8v8h-8v-8h8Zm-8,8v8h-8v-8h8Zm24,0v8h-8v-8h8Zm-8,8v8h-8v-8h8Z" fill="#16A34A"/>
+<path d="M176,144h8v-8h-8v8h-8v8h-8v8h-8v8h8v-8h8v-8h8v-8Z" fill="#166534"/>
+<path d="M152,144H0v32H32v-8H72v8h88v-8h-8v-8h-8v-8h8v-8Z" fill="#7DD3FC"/>
+<path d="M200,144h-8v8h-8v8h-8v8h-8v8h8v-8h8v-8h8v-8h8v-8Z" fill="#166534"/>
+<path d="M256,144H200v8h8v8h-8v8h-8v8h64V144Z" fill="#7DD3FC"/>
+<path d="M80,176H72v-8H32v16H24v8H88v-8H80v-8Z" fill="#DC2626"/>
+<g fill="#1D4ED8">
+<path d="M32,176H0v8H8v8h8v8H32v-8H24v-8h8v-8Z"/>
+<path d="M96,176H80v8H96v-8Z"/>
+<path d="M152,176H104v8h8v8h8v-8h16v8h8v-8h8v-8Z"/>
+<path d="M168,176h-8v8h8v-8Z"/>
+</g>
+<path d="M176,176h-8v24h16V176h-8Z" fill="#A16207"/>
+<path d="M192,176h-8v16h8v-8h16v-8H192Z" fill="#1D4ED8"/>
+<path d="M216,176h-8v8h8v8h-8v8h16v8h-8v16h40V192h-8v8H224V184h-8v-8Z" fill="#16A34A"/>
+<path d="M256,176H216v8h8v16h24v-8h8V176Z" fill="#1D4ED8"/>
+<path d="M32,200H16v-8H8v-8H0v40H32V200Z" fill="#16A34A"/>
+<path d="M208,184h-8v8h16v-8h-8Z" fill="#0F172A"/>
+<path d="M72,192H32v32H72V192ZM48,208v-8h8v8h8v8H48v-8Z" fill="#F8FAFC"/>
+<path d="M80,192H72v32h8V192Z" fill="#78716C"/>
+<path d="M88,192H80v8h8v-8Z" fill="#1D4ED8"/>
+<path d="M208,192h-8v8h-8v8h8v-8h8v-8Z" fill="#FBCFE8"/>
+<path d="M56,208v-8H48v8h8Z" fill="#FDE047"/>
+<path d="M208,200h-8v8h-8v16h24V200h-8Z" fill="#F472B6"/>
+<path d="M224,200h-8v8h8v-8Z" fill="#FBCFE8"/>
+<path d="M56,208H48v8H64v-8H56Z" fill="#A16207"/>
+<path d="M32,224H0v8H16v8H40v-8H64v-8H32Z" fill="#166534"/>
+<path d="M72,224H64v8H40v8H16v-8H0v8H16v8H40v-8H64v-8H96v8h24v-8H96v-8H72Z" fill="#38BDF8"/>
+<path d="M168,224H96v8h24v8h24v-8h24v-8Z" fill="#166534"/>
+<path d="M192,224H168v8H144v8H128v8h16v-8h24v-8h24v8h24v8h24v-8h16v-8H240v8H216v-8H192v-8Z" fill="#38BDF8"/>
+<path d="M200,224h-8v8h8v-8Z" fill="#0F172A"/>
+<path d="M216,224H200v8h16v8h24v-8h16v-8H224v8h-8v-8Z" fill="#166534"/>
+<path d="M224,224h-8v8h8v-8Z" fill="#0F172A"/>
+<g fill="#0284C7">
+<path d="M96,232H64v8H48v8H64v-8H96v8h24v-8H96v-8Z"/>
+<path d="M192,232H168v8h24v8h8v-8h-8v-8Z"/>
+</g>
+<path d="M8,240H0v8H8v-8Z" fill="#16A34A"/>
+<path d="M16,240H8v8h8v8h8v-8H16v-8Z" fill="#0284C7"/>
+<path d="M48,240H40v8h8v-8Z" fill="#16A34A"/>
+<path d="M80,240H64v8H40v8h88v-8H96v-8H88v8H80v-8Z" fill="#166534"/>
+<g fill="#16A34A">
+<path d="M88,240H80v8h8v-8Z"/>
+<path d="M128,240h-8v8h8v-8Z"/>
+</g>
+<path d="M160,240H144v8H128v8h16v-8h16v-8Z" fill="#0284C7"/>
+<path d="M168,240h-8v8h8v-8Z" fill="#16A34A"/>
+<path d="M192,240H168v8H144v8h80v-8H192v-8Z" fill="#166534"/>
+<path d="M208,240h-8v8h8v-8Z" fill="#16A34A"/>
+<path d="M216,240h-8v8h8v-8Z" fill="#0284C7"/>
+<path d="M248,240h-8v8h8v-8Z" fill="#16A34A"/>
+<path d="M256,240h-8v8h8v-8Z" fill="#0284C7"/>
+<g fill="#166534">
+<path d="M8,248H0v8H16v-8H8Z"/>
+<path d="M32,248H24v8h8v-8Z"/>
+</g>
+<g fill="#0284C7">
+<path d="M40,248H32v8h8v-8Z"/>
+<path d="M240,248H224v8h16v-8Z"/>
+</g>
+<path d="M248,248h-8v8h16v-8h-8Z" fill="#166534"/>
+</svg>
