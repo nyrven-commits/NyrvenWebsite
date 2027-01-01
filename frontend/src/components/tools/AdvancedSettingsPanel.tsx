@@ -15,6 +15,8 @@ interface AdvancedSettingsPanelProps {
   previewLabel?: string;
   previewHideLabel?: string;
   previewTitle?: string;
+  /** Force a single-column field grid — used inside narrow control rails. */
+  compact?: boolean;
 }
 
 export function AdvancedSettingsPanel({
@@ -29,6 +31,7 @@ export function AdvancedSettingsPanel({
   previewLabel = 'Pipeline Spec',
   previewHideLabel = 'Hide Spec',
   previewTitle = 'Output Pipeline Spec',
+  compact = false,
 }: AdvancedSettingsPanelProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [showPreview, setShowPreview] = useState(false);
@@ -148,14 +151,14 @@ export function AdvancedSettingsPanel({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-x-md gap-y-4 sm:grid-cols-2">
+              <div className={`grid grid-cols-1 gap-x-md gap-y-4 ${compact ? '' : 'sm:grid-cols-2'}`}>
                 {groupFields.map((field) => {
                   const val = values[field.key];
                   return (
                     <div
                       key={field.key}
                       className={`flex flex-col gap-1.5 ${
-                        field.type === 'multiselect' ? 'sm:col-span-2' : ''
+                        field.type === 'multiselect' && !compact ? 'sm:col-span-2' : ''
                       }`}
                     >
                       {field.type === 'toggle' ? (

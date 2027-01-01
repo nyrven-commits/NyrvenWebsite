@@ -1,7 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useToast } from '@/app/ToastProvider';
 import { buildDefaultSettingValues, type ToolWorkspaceProfile } from '@/data/toolPresets';
 import { AdvancedSettingsPanel } from './AdvancedSettingsPanel';
+import { SettingsField, SettingsGrid } from './OutputPanel';
+import { ToolSection, ToolWorkspaceLayout } from './ToolWorkspaceLayout';
 
 interface ColorPickerWorkspaceProps {
   profile: ToolWorkspaceProfile;
@@ -128,6 +130,13 @@ function contrastRatio(a: RgbColor, b: RgbColor): number {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
+function gradeContrast(ratio: number): string {
+  if (ratio >= 7) return 'AAA';
+  if (ratio >= 4.5) return 'AA';
+  if (ratio >= 3) return 'AA Large';
+  return 'Low';
+}
+
 const PRESET_SWATCHES = [
   '#36D7E8',
   '#4F8CFF',
@@ -140,6 +149,13 @@ const PRESET_SWATCHES = [
   '#15171B',
   '#F5F6F8',
 ];
+
+const CHECKER_STYLE = {
+  backgroundImage:
+    'linear-gradient(45deg, rgba(126,134,146,0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(126,134,146,0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(126,134,146,0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(126,134,146,0.22) 75%)',
+  backgroundSize: '14px 14px',
+  backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0px',
+};
 
 export function ColorPickerWorkspace({ profile }: ColorPickerWorkspaceProps) {
   const { pushToast } = useToast();
@@ -252,6 +268,12 @@ export function ColorPickerWorkspace({ profile }: ColorPickerWorkspaceProps) {
     setAlpha(Math.round(clamp(((clientX - rect.left) / rect.width) * 100, 0, 100)));
   };
 
+  const nudgeHue = (delta: number) => {
+    const next = { ...hsv, h: (hsv.h + delta + 360) % 360 };
+    setHsv(next);
+    setHexDraft(rgbToHex(hsvToRgb(next), uppercase));
+  };
+
   const copyValue = (label: string, val: string) => {
     navigator.clipboard?.writeText(val).catch(() => {});
     pushToast({ title: `Copied ${label}`, description: val, variant: 'success' });
@@ -268,8 +290,8 @@ export function ColorPickerWorkspace({ profile }: ColorPickerWorkspaceProps) {
     };
     if (!w.EyeDropper) {
       pushToast({
-        title: 'EyeDropper preview',
-        description: 'Screen eyedropper will wire in next step or needs a Chromium browser.',
+        title: 'EyeDropper unavailable',
+        description: 'Screen picking needs a Chromium-based browser. Use the HEX field instead.',
         variant: 'info',
       });
       return;
@@ -296,335 +318,472 @@ export function ColorPickerWorkspace({ profile }: ColorPickerWorkspaceProps) {
   };
 
   const previewCssColor = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(alpha / 100).toFixed(2)})`;
-  const checkerboardStyle = {
-    backgroundImage:
-      'linear-gradient(45deg, rgba(126,134,146,0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(126,134,146,0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(126,134,146,0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(126,134,146,0.22) 75%)',
-    backgroundSize: '14px 14px',
-    backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0px',
-  };
+  const bestInkDark = darkContrast >= whiteContrast;
 
-  return (
-    <div className="grid grid-cols-1 items-start gap-lg lg:grid-cols-12">
-      {/* LEFT MAIN WORKBENCH */}
-      <div className="space-y-lg lg:col-span-8">
-        {/* Interactive Picker Stage */}
-        <div className="hero-grid-bg relative overflow-hidden rounded-lg border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-[#0D1016]">
-          <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 rounded-tl-sm border-l-2 border-t-2 border-accent-cyan/45" />
-          <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 rounded-tr-sm border-r-2 border-t-2 border-accent-cyan/45" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 rounded-bl-sm border-b-2 border-l-2 border-accent-cyan/45" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 rounded-br-sm border-b-2 border-r-2 border-accent-cyan/45" />
+  const readouts = [
+    ['HEX', formatStrings.hex],
+    ['RGB', formatStrings.rgb],
+    ['HSL', formatStrings.hsl],
+    ['HSV', formatStrings.hsv],
+    ['CMYK', formatStrings.cmyk],
+    ['CSS VAR', formatStrings.css],
+  ] as const;
 
-          <div className="relative z-10 space-y-md">
-            {/* Stage Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-sm">
-              <div className="flex items-center gap-sm">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded border border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan">
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    colorize
-                  </span>
-                </span>
-                <div>
-                  <div className="font-headline text-[14px] font-semibold text-light-on-background dark:text-dark-primary">
-                    Interactive Color Field
-                  </div>
-                  <div className="font-mono text-[10.5px] text-light-text-muted dark:text-dark-text-muted">
-                    Drag spectrum canvas, hue, and alpha sliders to inspect values
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-xs">
-                <button
-                  type="button"
-                  onClick={handleEyedropper}
-                  className="inline-flex h-8 items-center gap-1.5 rounded border border-light-border-strong bg-light-background px-3 font-label text-[12px] text-light-on-background transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border-strong dark:bg-dark-surface dark:text-dark-primary"
-                >
-                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                    colorize
-                  </span>
-                  <span>Eyedropper</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const randH = Math.floor(Math.random() * 360);
-                    const randS = 55 + Math.floor(Math.random() * 40);
-                    const randV = 65 + Math.floor(Math.random() * 30);
-                    const next = { h: randH, s: randS, v: randV };
-                    setHsv(next);
-                    setHexDraft(rgbToHex(hsvToRgb(next), uppercase));
-                  }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded border border-light-border bg-light-background px-2.5 font-mono text-[11px] text-light-text-secondary transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary"
-                >
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                    shuffle
-                  </span>
-                  <span>Random</span>
-                </button>
-              </div>
-            </div>
-
-            {/* 2D Saturation / Value Canvas */}
-            <div
-              ref={svRef}
-              role="slider"
-              aria-label="Saturation and brightness"
-              aria-valuenow={hsv.s}
-              tabIndex={0}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setDraggingSv(true);
-                updateSvFromClient(e.clientX, e.clientY);
-              }}
-              onPointerMove={(e) => {
-                if (draggingSv) updateSvFromClient(e.clientX, e.clientY);
-              }}
-              onPointerUp={() => setDraggingSv(false)}
-              className="relative h-64 w-full cursor-crosshair select-none overflow-hidden rounded-md border border-light-border-strong sm:h-72 dark:border-dark-border-strong"
-              style={{
-                backgroundColor: `hsl(${hsv.h}, 100%, 50%)`,
-                backgroundImage:
-                  'linear-gradient(to top, #000000, rgba(0,0,0,0)), linear-gradient(to right, #ffffff, rgba(255,255,255,0))',
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgba(8,9,11,0.85),0_4px_12px_rgba(0,0,0,0.45)]"
-                style={{
-                  left: `${hsv.s}%`,
-                  top: `${100 - hsv.v}%`,
-                  backgroundColor: hex,
-                }}
-              />
-            </div>
-
-            {/* Hue & Alpha Sliders + Live Swatch */}
-            <div className="flex flex-col gap-md sm:flex-row sm:items-center">
+  const controls = (
+    <div className="flex min-w-0 flex-col gap-lg">
+      <ToolSection title="Color value" description="Type a hex code or copy the active value.">
+        <SettingsGrid cols={1}>
+          <SettingsField label="Hex">
+            <div className="flex items-center gap-xs">
               <div
-                className="h-14 w-full shrink-0 overflow-hidden rounded-md border border-light-border-strong sm:w-20 dark:border-dark-border-strong"
-                style={checkerboardStyle}
+                aria-hidden="true"
+                className="h-9 w-9 shrink-0 rounded-sm border border-light-border-strong dark:border-dark-border-strong"
+                style={CHECKER_STYLE}
               >
-                <div className="h-full w-full" style={{ backgroundColor: previewCssColor }} />
+                <div className="h-full w-full rounded-[5px]" style={{ backgroundColor: previewCssColor }} />
               </div>
-
-              <div className="flex-1 space-y-3">
-                {/* Hue Track */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
-                    <span>Hue</span>
-                    <span className="tabular-nums text-accent-cyan">{hsv.h}°</span>
-                  </div>
-                  <div
-                    ref={hueRef}
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setDraggingHue(true);
-                      updateHueFromClient(e.clientX);
-                    }}
-                    onPointerMove={(e) => {
-                      if (draggingHue) updateHueFromClient(e.clientX);
-                    }}
-                    onPointerUp={() => setDraggingHue(false)}
-                    className="relative h-4 w-full cursor-pointer select-none rounded-full border border-light-border-strong dark:border-dark-border-strong"
-                    style={{
-                      background:
-                        'linear-gradient(to right, #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000)',
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 h-5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-white bg-[#08090B]/40 shadow"
-                      style={{ left: `${(hsv.h / 360) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Alpha Track */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
-                    <span>Opacity</span>
-                    <span className="tabular-nums text-accent-cyan">{alpha}%</span>
-                  </div>
-                  <div
-                    ref={alphaRef}
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setDraggingAlpha(true);
-                      updateAlphaFromClient(e.clientX);
-                    }}
-                    onPointerMove={(e) => {
-                      if (draggingAlpha) updateAlphaFromClient(e.clientX);
-                    }}
-                    onPointerUp={() => setDraggingAlpha(false)}
-                    className="relative h-4 w-full cursor-pointer select-none overflow-hidden rounded-full border border-light-border-strong dark:border-dark-border-strong"
-                    style={checkerboardStyle}
-                  >
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background: `linear-gradient(to right, rgba(${rgb.r},${rgb.g},${rgb.b},0), rgba(${rgb.r},${rgb.g},${rgb.b},1))`,
-                      }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-1/2 h-5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-white bg-[#08090B]/40 shadow"
-                      style={{ left: `${alpha}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Direct HEX Input & Quick Swatches */}
-            <div className="flex flex-col gap-md border-t border-light-border pt-md sm:flex-row sm:items-center sm:justify-between dark:border-dark-border">
-              <div className="flex items-center gap-xs">
-                <label
-                  htmlFor="nyrven-picker-hex"
-                  className="font-mono text-[10.5px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted"
-                >
-                  HEX
-                </label>
-                <input
-                  id="nyrven-picker-hex"
-                  type="text"
-                  value={hexDraft}
-                  onChange={(e) => {
-                    setHexDraft(e.target.value);
-                    if (/^#?[0-9a-fA-F]{6}$/.test(e.target.value.trim())) {
-                      applyHex(e.target.value);
-                    }
-                  }}
-                  onBlur={() => setHexDraft(hex)}
-                  className="h-9 w-28 rounded-md border border-light-border bg-light-background px-2.5 font-mono text-[12.5px] uppercase tracking-wider text-light-on-surface focus:border-accent-cyan/70 focus:outline-none dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-on-surface"
-                />
-                <button
-                  type="button"
-                  onClick={() => copyValue('HEX', formatStrings.hex)}
-                  className="inline-flex h-9 items-center gap-1 rounded-md border border-light-border bg-light-background px-2.5 font-mono text-[11px] text-light-text-secondary transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-text-secondary"
-                >
-                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                    content_copy
-                  </span>
-                  <span>Copy</span>
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {PRESET_SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch}
-                    type="button"
-                    aria-label={`Select ${swatch}`}
-                    onClick={() => applyHex(swatch)}
-                    className={`h-6 w-6 rounded-sm border transition-transform hover:scale-110 ${
-                      hex.toUpperCase() === swatch
-                        ? 'border-accent-cyan ring-2 ring-accent-cyan/40'
-                        : 'border-light-border-strong dark:border-white/20'
-                    }`}
-                    style={{ backgroundColor: swatch }}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Format Readouts Grid */}
-        <div className="rounded-lg border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-dark-surface">
-          <div className="mb-md flex items-center justify-between gap-sm">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan/80" aria-hidden="true" />
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-light-text-muted dark:text-dark-text-muted">
-                Color Formats
-              </span>
-            </div>
-            <span className="font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted">
-              Click any card to copy
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-sm sm:grid-cols-2">
-            {(
-              [
-                ['HEX', formatStrings.hex],
-                ['RGB', formatStrings.rgb],
-                ['HSL', formatStrings.hsl],
-                ['HSV', formatStrings.hsv],
-                ['CMYK', formatStrings.cmyk],
-                ['CSS VAR', formatStrings.css],
-              ] as const
-            ).map(([label, val]) => (
+              <input
+                id="nyrven-picker-hex"
+                type="text"
+                spellCheck={false}
+                autoComplete="off"
+                aria-label="Hex color value"
+                value={hexDraft}
+                onChange={(e) => {
+                  setHexDraft(e.target.value);
+                  if (/^#?[0-9a-fA-F]{6}$/.test(e.target.value.trim())) {
+                    applyHex(e.target.value);
+                  }
+                }}
+                onBlur={() => setHexDraft(hex)}
+                className="h-9 min-w-0 flex-1 rounded-sm border border-light-border bg-light-background px-2.5 font-mono text-[12.5px] uppercase tracking-wider text-light-on-surface transition-colors hover:border-light-border-strong focus:border-accent-cyan focus:outline-none focus:ring-2 focus:ring-accent-cyan/20 dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-on-surface dark:hover:border-dark-border-strong"
+              />
               <button
-                key={label}
                 type="button"
-                onClick={() => copyValue(label, val)}
-                className="group flex items-center justify-between gap-sm rounded-md border border-light-border bg-light-background px-md py-sm text-left transition-colors hover:border-accent-cyan/60 dark:border-dark-border dark:bg-dark-background-elevated"
+                onClick={() => copyValue('HEX', formatStrings.hex)}
+                aria-label="Copy hex value"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-light-border bg-light-background text-light-text-secondary transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-text-secondary"
               >
-                <div className="min-w-0">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
-                    {label}
-                  </div>
-                  <div className="truncate font-mono text-[12.5px] text-light-on-background dark:text-dark-primary">
-                    {val}
-                  </div>
-                </div>
-                <span className="material-symbols-outlined shrink-0 text-[16px] text-light-text-muted transition-colors group-hover:text-accent-cyan dark:text-dark-text-muted" aria-hidden="true">
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   content_copy
                 </span>
               </button>
+            </div>
+          </SettingsField>
+        </SettingsGrid>
+
+        <div className="grid grid-cols-2 gap-sm">
+          <button
+            type="button"
+            onClick={() => copyValue(primaryFormatKey.toUpperCase(), primaryValue)}
+            className="nyrven-primary-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-sm bg-light-primary px-sm font-label text-[13px] font-medium text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              content_copy
+            </span>
+            <span className="truncate">Copy {primaryFormatKey.toUpperCase()}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveSwatch}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-accent-cyan/45 bg-accent-cyan/10 px-sm font-label text-[13px] text-accent-cyan transition-colors hover:bg-accent-cyan/20"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              bookmark_add
+            </span>
+            <span className="truncate">Save</span>
+          </button>
+        </div>
+      </ToolSection>
+
+      <ToolSection title="Preset swatches" description="Tap a swatch to load it into the picker.">
+        <div className="grid grid-cols-10 gap-1.5">
+          {PRESET_SWATCHES.map((swatch) => (
+            <button
+              key={swatch}
+              type="button"
+              aria-label={`Select ${swatch}`}
+              aria-pressed={hex.toUpperCase() === swatch}
+              onClick={() => applyHex(swatch)}
+              className={`aspect-square w-full rounded-sm border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan focus-visible:ring-offset-1 focus-visible:ring-offset-light-surface dark:focus-visible:ring-offset-dark-surface ${
+                hex.toUpperCase() === swatch
+                  ? 'border-accent-cyan ring-2 ring-accent-cyan/40'
+                  : 'border-light-border-strong dark:border-white/20'
+              }`}
+              style={{ backgroundColor: swatch }}
+            />
+          ))}
+        </div>
+      </ToolSection>
+
+      <ToolSection
+        title="Saved tray"
+        action={
+          <span className="font-mono text-[10.5px] text-light-text-muted dark:text-dark-text-muted">
+            {savedSwatches.length}
+          </span>
+        }
+      >
+        {savedSwatches.length === 0 ? (
+          <p className="font-body text-[11.5px] text-light-text-muted dark:text-dark-text-muted">
+            Nothing saved yet. Use Save to collect colors you want to keep.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {savedSwatches.map((swatch) => (
+              <button
+                key={swatch}
+                type="button"
+                onClick={() => applyHex(swatch)}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-light-border bg-light-background px-1.5 py-1 font-mono text-[10.5px] text-light-on-background transition-colors hover:border-accent-cyan dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-primary"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-3 shrink-0 rounded-sm border border-white/20"
+                  style={{ backgroundColor: swatch }}
+                />
+                <span className="truncate">{swatch}</span>
+              </button>
             ))}
           </div>
-        </div>
+        )}
+        {savedSwatches.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setSavedSwatches([])}
+            className="inline-flex h-8 items-center gap-1 self-start rounded-sm border border-light-border bg-light-background px-2.5 font-label text-[11.5px] text-light-text-muted transition-colors hover:border-spectral-red/50 hover:text-spectral-red dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-text-muted"
+          >
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              delete_sweep
+            </span>
+            Clear tray
+          </button>
+        )}
+      </ToolSection>
 
-        {/* Harmonies, Shades & Accessibility Preview */}
-        <div className="grid grid-cols-1 gap-lg md:grid-cols-2">
-          <div className="space-y-md rounded-lg border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-dark-surface">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan/80" aria-hidden="true" />
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-light-text-muted dark:text-dark-text-muted">
-                Harmonies & Tints
+      <AdvancedSettingsPanel
+        fields={profile.fields}
+        values={settings}
+        defaults={defaults}
+        onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
+        onReset={() => setSettings(defaults)}
+        defaultOpen={false}
+        compact
+        title="Picker options"
+      />
+
+      <button
+        type="button"
+        onClick={exportCssVars}
+        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-sm border border-light-border bg-light-surface font-label text-[13px] text-light-text-secondary transition-colors hover:border-light-border-strong dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary dark:hover:border-dark-border-strong"
+      >
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          css
+        </span>
+        Export CSS variables
+      </button>
+
+      <div className="flex items-start gap-2 rounded-md border border-light-border bg-light-background/60 px-md py-2.5 text-[11.5px] leading-snug text-light-text-muted dark:border-dark-border dark:bg-dark-background/40 dark:text-dark-text-muted">
+        <span className="material-symbols-outlined mt-0.5 shrink-0 text-[15px] text-accent-cyan" aria-hidden="true">
+          shield
+        </span>
+        <span>All color picking and palette math run locally in your browser with zero upload.</span>
+      </div>
+    </div>
+  );
+
+  const workspace = (
+    <div className="flex min-w-0 flex-col gap-lg">
+      {/* Interactive picker stage */}
+      <section
+        aria-label="Interactive color field"
+        className="hero-grid-bg relative overflow-hidden rounded-md border border-light-border bg-light-surface dark:border-dark-border dark:bg-[#0D1016]"
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 rounded-tl-sm border-l-2 border-t-2 border-accent-cyan/45" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 rounded-tr-sm border-r-2 border-t-2 border-accent-cyan/45" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 rounded-bl-sm border-b-2 border-l-2 border-accent-cyan/45" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 rounded-br-sm border-b-2 border-r-2 border-accent-cyan/45" />
+
+        <div className="relative z-10 flex flex-col gap-md p-lg">
+          <div className="flex flex-wrap items-center justify-between gap-sm">
+            <div className="flex items-center gap-sm">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-accent-cyan/35 bg-accent-cyan/10 text-accent-cyan">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  colorize
+                </span>
               </span>
+              <div>
+                <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+                  Color field
+                </h3>
+                <p className="font-body text-[11.5px] text-light-text-muted dark:text-dark-text-muted">
+                  Drag the spectrum, hue and opacity tracks
+                </p>
+              </div>
             </div>
 
-            <div className="space-y-sm">
-              {(
-                [
-                  ['Complementary', harmonies.complementary],
-                  ['Analogous', harmonies.analogous],
-                  ['Triadic', harmonies.triadic],
-                ] as const
-              ).map(([title, list]) => (
-                <div key={title} className="space-y-1">
-                  <div className="font-label text-[11.5px] text-light-text-secondary dark:text-dark-text-secondary">
-                    {title}
-                  </div>
-                  <div className="flex h-8 overflow-hidden rounded border border-light-border dark:border-dark-border">
-                    {list.map((swatch, idx) => (
-                      <button
-                        key={`${title}-${idx}`}
-                        type="button"
-                        onClick={() => {
-                          applyHex(swatch);
-                          copyValue(title, swatch);
-                        }}
-                        className="flex-1 transition-opacity hover:opacity-90"
-                        style={{ backgroundColor: swatch }}
-                        title={swatch}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
+            <div className="flex items-center gap-xs">
+              <button
+                type="button"
+                onClick={handleEyedropper}
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-light-border-strong bg-light-background px-3 font-label text-[12px] text-light-on-background transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border-strong dark:bg-dark-surface dark:text-dark-primary"
+              >
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  colorize
+                </span>
+                <span>Eyedropper</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const randH = Math.floor(Math.random() * 360);
+                  const randS = 55 + Math.floor(Math.random() * 40);
+                  const randV = 65 + Math.floor(Math.random() * 30);
+                  const next = { h: randH, s: randS, v: randV };
+                  setHsv(next);
+                  setHexDraft(rgbToHex(hsvToRgb(next), uppercase));
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-light-border bg-light-background px-2.5 font-label text-[12px] text-light-text-secondary transition-colors hover:border-accent-cyan/60 hover:text-accent-cyan dark:border-dark-border dark:bg-dark-surface dark:text-dark-text-secondary"
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  shuffle
+                </span>
+                <span>Random</span>
+              </button>
+            </div>
+          </div>
 
-              <div className="space-y-1 pt-1">
-                <div className="font-label text-[11.5px] text-light-text-secondary dark:text-dark-text-secondary">
-                  Value Scale
+          {/* Saturation / value plane */}
+          <div
+            ref={svRef}
+            role="slider"
+            aria-label="Saturation and brightness"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={hsv.s}
+            aria-valuetext={`Saturation ${hsv.s}%, brightness ${hsv.v}%`}
+            tabIndex={0}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setDraggingSv(true);
+              updateSvFromClient(e.clientX, e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (draggingSv) updateSvFromClient(e.clientX, e.clientY);
+            }}
+            onPointerUp={() => setDraggingSv(false)}
+            onPointerCancel={() => setDraggingSv(false)}
+            onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+              const step = e.shiftKey ? 10 : 1;
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                const s = clamp(hsv.s + (e.key === 'ArrowRight' ? step : -step), 0, 100);
+                const next = { ...hsv, s };
+                setHsv(next);
+                setHexDraft(rgbToHex(hsvToRgb(next), uppercase));
+              } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                const v = clamp(hsv.v + (e.key === 'ArrowUp' ? step : -step), 0, 100);
+                const next = { ...hsv, v };
+                setHsv(next);
+                setHexDraft(rgbToHex(hsvToRgb(next), uppercase));
+              }
+            }}
+            className="relative h-56 w-full cursor-crosshair touch-none select-none overflow-hidden rounded-sm border border-light-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface sm:h-72 dark:border-dark-border-strong dark:focus-visible:ring-offset-[#0D1016]"
+            style={{
+              backgroundColor: `hsl(${hsv.h}, 100%, 50%)`,
+              backgroundImage:
+                'linear-gradient(to top, #000000, rgba(0,0,0,0)), linear-gradient(to right, #ffffff, rgba(255,255,255,0))',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1.5px_rgba(8,9,11,0.85),0_4px_12px_rgba(0,0,0,0.45)]"
+              style={{
+                left: `${hsv.s}%`,
+                top: `${100 - hsv.v}%`,
+                backgroundColor: hex,
+              }}
+            />
+          </div>
+
+          {/* Live swatch + hue + alpha */}
+          <div className="flex flex-col gap-md sm:flex-row sm:items-center">
+            <div
+              className="h-14 w-full shrink-0 overflow-hidden rounded-sm border border-light-border-strong sm:w-20 dark:border-dark-border-strong"
+              style={CHECKER_STYLE}
+              aria-hidden="true"
+            >
+              <div className="h-full w-full" style={{ backgroundColor: previewCssColor }} />
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-label text-[11px] text-light-text-secondary dark:text-dark-text-secondary">
+                  <span>Hue</span>
+                  <span className="font-mono text-[11px] tabular-nums text-accent-cyan">{hsv.h}°</span>
                 </div>
-                <div className="flex h-8 overflow-hidden rounded border border-light-border dark:border-dark-border">
-                  {shades.map((swatch) => (
+                <div
+                  ref={hueRef}
+                  role="slider"
+                  aria-label="Hue"
+                  aria-valuemin={0}
+                  aria-valuemax={360}
+                  aria-valuenow={hsv.h}
+                  tabIndex={0}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setDraggingHue(true);
+                    updateHueFromClient(e.clientX);
+                  }}
+                  onPointerMove={(e) => {
+                    if (draggingHue) updateHueFromClient(e.clientX);
+                  }}
+                  onPointerUp={() => setDraggingHue(false)}
+                  onPointerCancel={() => setDraggingHue(false)}
+                  onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      nudgeHue((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1));
+                    }
+                  }}
+                  className="relative h-4 w-full cursor-pointer touch-none select-none rounded-full border border-light-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:border-dark-border-strong dark:focus-visible:ring-offset-[#0D1016]"
+                  style={{
+                    background:
+                      'linear-gradient(to right, #FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000)',
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 h-5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-white bg-[#08090B]/40 shadow"
+                    style={{ left: `${(hsv.h / 360) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between font-label text-[11px] text-light-text-secondary dark:text-dark-text-secondary">
+                  <span>Opacity</span>
+                  <span className="font-mono text-[11px] tabular-nums text-accent-cyan">{alpha}%</span>
+                </div>
+                <div
+                  ref={alphaRef}
+                  role="slider"
+                  aria-label="Opacity"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={alpha}
+                  aria-valuetext={`${alpha}% opacity`}
+                  tabIndex={0}
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setDraggingAlpha(true);
+                    updateAlphaFromClient(e.clientX);
+                  }}
+                  onPointerMove={(e) => {
+                    if (draggingAlpha) updateAlphaFromClient(e.clientX);
+                  }}
+                  onPointerUp={() => setDraggingAlpha(false)}
+                  onPointerCancel={() => setDraggingAlpha(false)}
+                  onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
+                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      const step = e.shiftKey ? 10 : 1;
+                      setAlpha((prev) => clamp(prev + (e.key === 'ArrowRight' ? step : -step), 0, 100));
+                    }
+                  }}
+                  className="relative h-4 w-full cursor-pointer touch-none select-none overflow-hidden rounded-full border border-light-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface dark:border-dark-border-strong dark:focus-visible:ring-offset-[#0D1016]"
+                  style={CHECKER_STYLE}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: `linear-gradient(to right, rgba(${rgb.r},${rgb.g},${rgb.b},0), rgba(${rgb.r},${rgb.g},${rgb.b},1))`,
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 h-5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-white bg-[#08090B]/40 shadow"
+                    style={{ left: `${alpha}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Format readouts */}
+      <section className="min-w-0 rounded-md border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface">
+        <div className="flex flex-wrap items-center justify-between gap-sm border-b border-light-border px-lg py-md dark:border-dark-border">
+          <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+            Color formats
+          </h3>
+          <span className="font-body text-[11.5px] text-light-text-muted dark:text-dark-text-muted">
+            Click any value to copy
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-sm p-lg sm:grid-cols-2 xl:grid-cols-3">
+          {readouts.map(([label, val]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => copyValue(label, val)}
+              className="group flex min-w-0 items-center justify-between gap-sm rounded-sm border border-light-border bg-light-background px-md py-sm text-left transition-colors hover:border-accent-cyan/60 dark:border-dark-border dark:bg-dark-background-elevated"
+            >
+              <div className="min-w-0">
+                <div className="font-label text-[10.5px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
+                  {label}
+                </div>
+                <div className="truncate font-mono text-[12.5px] text-light-on-background dark:text-dark-primary">
+                  {val}
+                </div>
+              </div>
+              <span
+                className="material-symbols-outlined shrink-0 text-[16px] text-light-text-muted transition-colors group-hover:text-accent-cyan dark:text-dark-text-muted"
+                aria-hidden="true"
+              >
+                content_copy
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-lg md:grid-cols-2">
+        {/* Harmonies */}
+        <section className="flex min-w-0 flex-col gap-md rounded-md border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-dark-surface">
+          <div>
+            <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+              Harmonies &amp; tints
+            </h3>
+            <p className="mt-0.5 font-body text-[11.5px] text-light-text-muted dark:text-dark-text-muted">
+              Generated from the current hue
+            </p>
+          </div>
+
+          <div className="space-y-sm">
+            {(
+              [
+                ['Complementary', harmonies.complementary],
+                ['Analogous', harmonies.analogous],
+                ['Triadic', harmonies.triadic],
+              ] as const
+            ).map(([title, list]) => (
+              <div key={title} className="space-y-1">
+                <div className="font-label text-[11.5px] text-light-text-secondary dark:text-dark-text-secondary">
+                  {title}
+                </div>
+                <div className="flex h-8 overflow-hidden rounded-sm border border-light-border dark:border-dark-border">
+                  {list.map((swatch, idx) => (
                     <button
-                      key={swatch}
+                      key={`${title}-${idx}`}
                       type="button"
-                      onClick={() => applyHex(swatch)}
+                      aria-label={`${title} ${swatch}`}
+                      onClick={() => {
+                        applyHex(swatch);
+                        copyValue(title, swatch);
+                      }}
                       className="flex-1 transition-opacity hover:opacity-90"
                       style={{ backgroundColor: swatch }}
                       title={swatch}
@@ -632,187 +791,91 @@ export function ColorPickerWorkspace({ profile }: ColorPickerWorkspaceProps) {
                   ))}
                 </div>
               </div>
-            </div>
-          </div>
+            ))}
 
-          <div className="space-y-md rounded-lg border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-dark-surface">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-cyan/80" aria-hidden="true" />
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-light-text-muted dark:text-dark-text-muted">
-                WCAG Contrast Check
-              </span>
-            </div>
-
-            <div className="space-y-sm">
-              <div
-                className="flex items-center justify-between rounded-md border border-light-border px-md py-md dark:border-dark-border"
-                style={{ backgroundColor: hex, color: '#FFFFFF' }}
-              >
-                <div>
-                  <div className="font-headline text-[14px] font-semibold">White Text Sample</div>
-                  <div className="font-mono text-[11px] opacity-90">
-                    {whiteContrast.toFixed(2)}:1 ratio
-                  </div>
-                </div>
-                <span className="rounded-sm bg-black/35 px-2 py-0.5 font-mono text-[10px] font-medium">
-                  {whiteContrast >= 7 ? 'AAA' : whiteContrast >= 4.5 ? 'AA' : whiteContrast >= 3 ? 'AA Large' : 'Low'}
-                </span>
+            <div className="space-y-1 pt-1">
+              <div className="font-label text-[11.5px] text-light-text-secondary dark:text-dark-text-secondary">
+                Value scale
               </div>
-
-              <div
-                className="flex items-center justify-between rounded-md border border-light-border px-md py-md dark:border-dark-border"
-                style={{ backgroundColor: hex, color: '#08090B' }}
-              >
-                <div>
-                  <div className="font-headline text-[14px] font-semibold">Dark Text Sample</div>
-                  <div className="font-mono text-[11px] opacity-85">
-                    {darkContrast.toFixed(2)}:1 ratio
-                  </div>
-                </div>
-                <span className="rounded-sm bg-white/55 px-2 py-0.5 font-mono text-[10px] font-medium text-[#08090B]">
-                  {darkContrast >= 7 ? 'AAA' : darkContrast >= 4.5 ? 'AA' : darkContrast >= 3 ? 'AA Large' : 'Low'}
-                </span>
-              </div>
-            </div>
-
-            {/* Saved Swatch Tray */}
-            <div className="space-y-1.5 border-t border-light-border pt-md dark:border-dark-border">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
-                  Saved Tray ({savedSwatches.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSavedSwatches([])}
-                  className="font-mono text-[10px] text-light-text-muted hover:text-spectral-red dark:text-dark-text-muted"
-                >
-                  Clear
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {savedSwatches.map((swatch) => (
+              <div className="flex h-8 overflow-hidden rounded-sm border border-light-border dark:border-dark-border">
+                {shades.map((swatch) => (
                   <button
                     key={swatch}
                     type="button"
+                    aria-label={`Apply ${swatch}`}
                     onClick={() => applyHex(swatch)}
-                    className="flex items-center gap-1 rounded border border-light-border bg-light-background px-1.5 py-1 font-mono text-[10.5px] transition-colors hover:border-accent-cyan dark:border-dark-border dark:bg-dark-background-elevated"
-                  >
-                    <span className="h-3 w-3 rounded-sm border border-white/20" style={{ backgroundColor: swatch }} />
-                    <span>{swatch}</span>
-                  </button>
+                    className="flex-1 transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: swatch }}
+                    title={swatch}
+                  />
                 ))}
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Output Options */}
-        <AdvancedSettingsPanel
-          fields={profile.fields}
-          values={settings}
-          defaults={defaults}
-          onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
-          onReset={() => setSettings(defaults)}
-          defaultOpen={false}
-          title="Picker Options"
-        />
-      </div>
-
-      {/* RIGHT STICKY SUMMARY RAIL */}
-      <aside className="lg:sticky lg:top-[88px] lg:col-span-4">
-        <div className="overflow-hidden rounded-lg border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface">
-          <div className="flex items-center justify-between gap-sm border-b border-light-border px-lg py-md dark:border-dark-border">
-            <span className="font-headline text-[15px] font-semibold text-light-on-background dark:text-dark-primary">
-              Color Summary
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-sm border border-spectral-green/35 bg-spectral-green/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-spectral-green">
-              <span className="h-1.5 w-1.5 rounded-full bg-spectral-green" />
-              Live Local
-            </span>
+        {/* Contrast */}
+        <section className="flex min-w-0 flex-col gap-md rounded-md border border-light-border bg-light-surface p-lg dark:border-dark-border dark:bg-dark-surface">
+          <div>
+            <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+              WCAG contrast
+            </h3>
+            <p className="mt-0.5 font-body text-[11.5px] text-light-text-muted dark:text-dark-text-muted">
+              Best ink on this color: {bestInkDark ? '#08090B' : '#FFFFFF'}
+            </p>
           </div>
 
-          <div className="p-lg">
+          <div className="space-y-sm">
             <div
-              className="h-24 w-full overflow-hidden rounded-md border border-light-border-strong dark:border-dark-border-strong"
-              style={checkerboardStyle}
+              className="flex items-center justify-between gap-sm rounded-sm border border-light-border px-md py-md dark:border-dark-border"
+              style={{ backgroundColor: hex, color: '#FFFFFF' }}
             >
-              <div className="flex h-full w-full items-end justify-end p-2" style={{ backgroundColor: previewCssColor }}>
-                <span className="rounded-sm bg-black/45 px-2 py-0.5 font-mono text-[11px] font-medium text-white backdrop-blur-sm">
-                  {formatStrings.hex}
-                </span>
+              <div className="min-w-0">
+                <div className="font-label text-[13.5px] font-semibold">White label sample</div>
+                <div className="font-mono text-[11px] tabular-nums opacity-90">
+                  {whiteContrast.toFixed(2)}:1 ratio
+                </div>
               </div>
+              <span className="shrink-0 rounded-sm bg-black/35 px-2 py-0.5 font-mono text-[10px] font-medium">
+                {gradeContrast(whiteContrast)}
+              </span>
             </div>
-          </div>
 
-          <div className="divide-y divide-light-border border-t border-light-border px-lg font-mono text-[12px] dark:divide-dark-border dark:border-dark-border">
-            <div className="flex items-center justify-between gap-sm py-3">
-              <span className="text-light-text-muted dark:text-dark-text-muted">Primary</span>
-              <span className="max-w-[180px] truncate text-light-on-background dark:text-dark-primary">
-                {primaryValue}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-sm py-3">
-              <span className="text-light-text-muted dark:text-dark-text-muted">RGB</span>
-              <span className="tabular-nums text-light-on-background dark:text-dark-primary">
-                {rgb.r}, {rgb.g}, {rgb.b}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-sm py-3">
-              <span className="text-light-text-muted dark:text-dark-text-muted">Opacity</span>
-              <span className="tabular-nums text-accent-cyan">{alpha}%</span>
-            </div>
-            <div className="flex items-center justify-between gap-sm py-3">
-              <span className="text-light-text-muted dark:text-dark-text-muted">Best Ink</span>
-              <span className="text-light-on-background dark:text-dark-primary">
-                {darkContrast >= whiteContrast ? 'Dark (#08090B)' : 'White (#FFFFFF)'}
+            <div
+              className="flex items-center justify-between gap-sm rounded-sm border border-light-border px-md py-md dark:border-dark-border"
+              style={{ backgroundColor: hex, color: '#08090B' }}
+            >
+              <div className="min-w-0">
+                <div className="font-label text-[13.5px] font-semibold">Dark label sample</div>
+                <div className="font-mono text-[11px] tabular-nums opacity-85">
+                  {darkContrast.toFixed(2)}:1 ratio
+                </div>
+              </div>
+              <span className="shrink-0 rounded-sm bg-white/60 px-2 py-0.5 font-mono text-[10px] font-medium text-[#08090B]">
+                {gradeContrast(darkContrast)}
               </span>
             </div>
           </div>
 
-          <div className="space-y-sm border-t border-light-border p-lg dark:border-dark-border">
+          <div className="mt-auto space-y-1.5 border-t border-light-border pt-md dark:border-dark-border">
+            <div className="font-label text-[11.5px] text-light-text-secondary dark:text-dark-text-secondary">
+              Primary output
+            </div>
             <button
               type="button"
               onClick={() => copyValue(primaryFormatKey.toUpperCase(), primaryValue)}
-              className="nyrven-primary-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-light-primary px-lg font-label text-[14px] font-medium text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary"
+              className="flex w-full items-center justify-between gap-sm rounded-sm border border-light-border bg-light-background px-md py-2 text-left font-mono text-[12px] text-light-on-background transition-colors hover:border-accent-cyan/60 dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-primary"
             >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              <span className="truncate">{primaryValue}</span>
+              <span className="material-symbols-outlined shrink-0 text-[15px] text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">
                 content_copy
               </span>
-              <span>Copy {primaryFormatKey.toUpperCase()}</span>
             </button>
-
-            <div className="grid grid-cols-2 gap-sm">
-              <button
-                type="button"
-                onClick={handleSaveSwatch}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-accent-cyan/45 bg-accent-cyan/10 font-mono text-[11px] text-accent-cyan transition-colors hover:bg-accent-cyan/20"
-              >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  bookmark_add
-                </span>
-                <span>Save Swatch</span>
-              </button>
-              <button
-                type="button"
-                onClick={exportCssVars}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-light-border bg-light-background font-mono text-[11px] text-light-text-secondary transition-colors hover:border-light-border-strong dark:border-dark-border dark:bg-dark-background-elevated dark:text-dark-text-secondary"
-              >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  css
-                </span>
-                <span>Copy CSS</span>
-              </button>
-            </div>
           </div>
-
-          <div className="flex items-start gap-2 border-t border-light-border bg-light-background/50 px-lg py-3 text-[11.5px] leading-snug text-light-text-muted dark:border-dark-border dark:bg-dark-background/40 dark:text-dark-text-muted">
-            <span className="material-symbols-outlined mt-0.5 shrink-0 text-[15px] text-accent-cyan" aria-hidden="true">
-              shield
-            </span>
-            <span>All color picking and palette math run locally in your browser with zero upload.</span>
-          </div>
-        </div>
-      </aside>
+        </section>
+      </div>
     </div>
   );
+
+  return <ToolWorkspaceLayout controls={controls} workspace={workspace} stickyControls />;
 }

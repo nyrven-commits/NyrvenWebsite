@@ -175,7 +175,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
     <div className="flex min-h-screen flex-col bg-light-background text-light-on-background dark:bg-dark-background dark:text-dark-on-background">
       {/* Sticky Topbar */}
       <header className="sticky top-0 z-40 h-[72px] border-b border-light-border bg-light-background/95 backdrop-blur-md dark:border-dark-border dark:bg-dark-background/95">
-        <div className="nyrven-wide flex h-full items-center justify-between gap-md lg:gap-xl">
+        <div className="nyrven-wide flex h-full items-center justify-between gap-sm sm:gap-md lg:gap-xl">
           {/* Brand */}
           <Link
             to="/"
@@ -187,7 +187,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
             className="flex shrink-0 items-center gap-md rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan"
           >
             <BrandLogo className="h-7 w-auto object-contain" />
-            <span className="font-headline text-title-md tracking-tight text-light-on-background dark:text-dark-primary">
+            <span className="hidden font-headline text-title-md tracking-tight text-light-on-background dark:text-dark-primary sm:inline">
               Nyrven
             </span>
           </Link>
@@ -212,7 +212,7 @@ export function PublicShell({ children, headerRight }: PublicShellProps) {
           </button>
 
           {/* Utility Controls, Credits & Auth */}
-          <div className="flex shrink-0 items-center gap-xs sm:gap-sm">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-sm">
             {/* Mobile Search Icon */}
             <button
               type="button"

@@ -1,25 +1,27 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
- * Consistent two-column workspace layout used by every NYRVEN tool page.
+ * Consistent two-column workspace layout used by every NYRVEN tool workspace.
  *
- * Desktop: left control panel (~360px) + right flexible preview/output workspace.
- * Mobile (< 768px): stacked columns, control panel above preview.
+ * Desktop (>= 1024px): left controls rail (~340-400px) + flexible preview/output.
+ * Tablet/mobile: stacked, controls first, preview below.
  *
- * The main page scrolls naturally; panels do not introduce nested scrolling unless
- * a workspace explicitly opts into it.
+ * The page scrolls naturally; panels never own a nested scroll container unless a
+ * workspace explicitly opts into it.
  */
 interface ToolWorkspaceLayoutProps {
   /** Left-side tool controls, configuration and actions. */
   controls: ReactNode;
   /** Right-side preview, editor, output or results. */
   workspace: ReactNode;
-  /** Optional header title rendered above the controls column. */
+  /** Optional workspace title rendered above both columns. */
   title?: ReactNode;
   /** Optional subtitle/description rendered below the title. */
   subtitle?: ReactNode;
-  /** Width of the left controls column on desktop. Default 360px. */
+  /** Max width of the left controls rail on desktop. Default 360px. */
   controlsWidth?: string;
+  /** Pin the controls rail while the workspace scrolls. */
+  stickyControls?: boolean;
   className?: string;
 }
 
@@ -29,17 +31,21 @@ export function ToolWorkspaceLayout({
   title,
   subtitle,
   controlsWidth = '360px',
+  stickyControls = false,
   className = '',
 }: ToolWorkspaceLayoutProps) {
   return (
     <div
-      className={`grid grid-cols-1 lg:grid-cols-12 gap-xl ${className}`}
+      className={`grid min-w-0 grid-cols-1 items-start gap-lg lg:grid-cols-12 ${className}`}
+      style={{ '--tool-controls-max': controlsWidth } as CSSProperties}
     >
-      {title && (
-        <div className="lg:col-span-12 space-y-xs">
-          <h2 className="font-headline text-title-lg text-light-on-background dark:text-dark-primary tracking-tight">
-            {title}
-          </h2>
+      {(title || subtitle) && (
+        <div className="min-w-0 space-y-xs lg:col-span-12">
+          {title && (
+            <h2 className="font-headline text-title-lg tracking-tight text-light-on-background dark:text-dark-primary">
+              {title}
+            </h2>
+          )}
           {subtitle && (
             <p className="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">
               {subtitle}
@@ -47,87 +53,113 @@ export function ToolWorkspaceLayout({
           )}
         </div>
       )}
-      {/* LEFT CONTROLS */}
-      <div
-        className={`lg:col-span-4 w-full min-w-0 ${controlsWidth ? `max-w-[${controlsWidth}]` : ''}`}
-      >
-        <div className="sticky top-[78px] z-10">{controls}</div>
+
+      <div className="w-full min-w-0 lg:col-span-4 lg:max-w-[var(--tool-controls-max)]">
+        <div className={`min-w-0 ${stickyControls ? 'lg:sticky lg:top-[84px]' : ''}`}>{controls}</div>
       </div>
-      {/* RIGHT WORKSPACE */}
-      <div className="lg:col-span-8 min-w-0">{workspace}</div>
+
+      <div className="min-w-0 lg:col-span-8">{workspace}</div>
     </div>
   );
 }
 
-export function ToolPanel(props: { children: ReactNode; className?: string }) {
-  const { children, className = '' } = props;
-  return (
-    <div
-      className={`flex flex-col gap-lg min-w-0 ${className}`}
-    >
-      {children}
-    </div>
-  );
+/** Vertical stack of control groups inside the left rail. */
+export function ToolPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`flex min-w-0 flex-col gap-lg ${className}`}>{children}</div>;
 }
 
+interface ToolSectionProps {
+  children: ReactNode;
+  title?: string;
+  description?: string;
+  /** Optional trailing content in the section header (badges, reset buttons). */
+  action?: ReactNode;
+  /** Render without the card surface (for stacking cards inside). */
+  bare?: boolean;
+  className?: string;
+}
+
+/** Card section used for grouped controls inside a workspace column. */
 export function ToolSection({
   children,
   title,
   description,
+  action,
+  bare = false,
   className = '',
-}: {
-  children: ReactNode;
-  title?: string;
-  description?: string;
-  className?: string;
-}) {
+}: ToolSectionProps) {
   return (
     <section
-      className={`rounded-lg border border-light-border bg-light-surface p-xl dark:border-dark-border dark:bg-dark-surface ${className}`}
+      className={`min-w-0 ${
+        bare
+          ? ''
+          : 'rounded-md border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface'
+      } ${className}`}
     >
-      {title && (
-        <div className="flex flex-wrap items-center gap-xs mb-xl">
-          <h3 className="font-label text-label-md font-semibold text-light-on-background dark:text-dark-primary">
-            {title}
-          </h3>
+      {(title || action) && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-sm ${
+            bare ? 'mb-md' : 'border-b border-light-border px-lg py-md dark:border-dark-border'
+          }`}
+        >
+          <div className="min-w-0">
+            {title && (
+              <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+                {title}
+              </h3>
+            )}
+            {description && (
+              <p className="mt-0.5 font-body text-[11.5px] leading-snug text-light-text-muted dark:text-dark-text-muted">
+                {description}
+              </p>
+            )}
+          </div>
+          {action && <div className="flex shrink-0 items-center gap-xs">{action}</div>}
         </div>
       )}
-      {description && (
-        <p className="font-body text-body-sm text-light-text-secondary dark:text-dark-text-muted mb-xl">
-          {description}
-        </p>
-      )}
-      <div className="space-y-lg">{children}</div>
+      <div className={`min-w-0 ${bare ? '' : 'space-y-md p-lg'}`}>{children}</div>
     </section>
   );
 }
 
+interface ToolCardProps {
+  children: ReactNode;
+  title?: string;
+  description?: string;
+  action?: ReactNode;
+  className?: string;
+}
+
+/** Standalone surface card (results, metrics, preview stages). */
 export function ToolCard({
   children,
   title,
   description,
+  action,
   className = '',
-}: {
-  children: ReactNode;
-  title?: string;
-  description?: string;
-  className?: string;
-}) {
+}: ToolCardProps) {
   return (
     <div
-      className={`rounded-lg border border-light-border bg-light-surface p-xl dark:border-dark-border dark:bg-dark-surface ${className}`}
+      className={`min-w-0 rounded-md border border-light-border bg-light-surface dark:border-dark-border dark:bg-dark-surface ${className}`}
     >
-      {title && (
-        <h3 className="font-label text-label-md font-semibold text-light-on-background dark:text-dark-primary mb-xs">
-          {title}
-        </h3>
+      {(title || action) && (
+        <div className="flex flex-wrap items-center justify-between gap-sm border-b border-light-border px-lg py-md dark:border-dark-border">
+          <div className="min-w-0">
+            {title && (
+              <h3 className="font-label text-label-lg font-semibold text-light-on-background dark:text-dark-primary">
+                {title}
+              </h3>
+            )}
+            {description && (
+              <p className="mt-0.5 font-body text-[11.5px] leading-snug text-light-text-muted dark:text-dark-text-muted">
+                {description}
+              </p>
+            )}
+          </div>
+          {action && <div className="flex shrink-0 items-center gap-xs">{action}</div>}
+        </div>
       )}
-      {description && (
-        <p className="font-body text-body-sm text-light-text-secondary dark:text-dark-text-muted mb-lg">
-          {description}
-        </p>
-      )}
-      {children}
+      <div className="min-w-0 p-lg">{children}</div>
     </div>
   );
 }

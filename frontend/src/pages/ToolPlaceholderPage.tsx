@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   BackgroundEraserWorkspace,
@@ -127,7 +127,7 @@ export function ToolPlaceholderPage() {
                 {profile.sourceFormat && profile.targetFormat ? (
                   <span className="inline-flex items-center gap-1 rounded border border-accent-cyan/40 bg-accent-cyan/10 px-2 py-0.5 font-mono text-[10.5px] font-medium text-accent-cyan">
                     <span>{profile.sourceFormat}</span>
-                    <span aria-hidden="true">â†’</span>
+                    <span aria-hidden="true">→</span>
                     <span>{profile.targetFormat}</span>
                   </span>
                 ) : profile.formatHint ? (
@@ -227,7 +227,7 @@ export function ToolPlaceholderPage() {
                 to="/#tools"
                 className="font-mono text-[11px] text-light-text-muted hover:text-accent-cyan dark:text-dark-text-muted"
               >
-                View all â†’
+                View all →
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-sm sm:grid-cols-2 lg:grid-cols-3">

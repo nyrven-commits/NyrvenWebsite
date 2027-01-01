@@ -42,6 +42,13 @@ interface SettingsGridProps {
  * Two-column settings grid on desktop, single column on mobile. Wraps a set of
  * form controls (Input, Select, ToolRangeSlider, ToolToggleSwitch, etc.).
  */
+const SETTINGS_GRID_COLS: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-3',
+  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+};
+
 export function SettingsGrid({
   children,
   cols = 2,
@@ -49,7 +56,7 @@ export function SettingsGrid({
 }: SettingsGridProps) {
   return (
     <div
-      className={`grid grid-cols-1 sm:grid-cols-${cols} gap-lg min-w-0 ${className}`}
+      className={`grid min-w-0 gap-md ${SETTINGS_GRID_COLS[cols] ?? SETTINGS_GRID_COLS[2]} ${className}`}
     >
       {children}
     </div>

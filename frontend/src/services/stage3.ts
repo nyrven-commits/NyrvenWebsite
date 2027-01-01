@@ -1,4 +1,4 @@
-﻿import {
+import {
   Timestamp,
   collection,
   collectionGroup,
@@ -408,7 +408,7 @@ export async function adminRefundToolOperation(params: {
     tx.update(opRef, {
       status: 'refunded',
       summary: sanitizePlainText(
-        `${opData.summary ? `${String(opData.summary)} Â· ` : ''}Refunded by Admin (${reason})`,
+        `${opData.summary ? `${String(opData.summary)} · ` : ''}Refunded by Admin (${reason})`,
         240
       ),
     });
@@ -1009,7 +1009,7 @@ export function parseProjectPublishingScript(rawJson: string): {
 }
 
 // ============================================================================
-// 4. MINI PROJECTS CMS (/cms_mini_projects) â€” NO VERSION FIELD (Section 11.2)
+// 4. MINI PROJECTS CMS (/cms_mini_projects) — NO VERSION FIELD (Section 11.2)
 // ============================================================================
 
 export interface CmsMiniProjectRecord extends MiniProjectItem {
@@ -1365,8 +1365,8 @@ export async function saveCmsChangelog(params: {
     actor: params.adminProfile,
     action: 'CMS_CHANGELOG_SAVE',
     targetUid: id,
-    targetLabel: `${docData.version} Â· ${cleanTitle}`,
-    summary: `Saved changelog "${String(docData.version)} â€” ${cleanTitle}" (${params.publishState}).`,
+    targetLabel: `${docData.version} · ${cleanTitle}`,
+    summary: `Saved changelog "${String(docData.version)} — ${cleanTitle}" (${params.publishState}).`,
     reason: params.reason,
     referenceId: id,
   });
