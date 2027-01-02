@@ -47,6 +47,7 @@ export interface ToolWorkspaceProfile {
     | 'color-picker'
     | 'enhancer'
     | 'bg-eraser'
+    | 'bg-remover'
     | 'image-to-svg'
     | 'pdf-merge'
     | 'pdf-split'
@@ -767,6 +768,17 @@ function buildImageFields(slug: string, source?: string, target?: string): ToolS
         group: 'Subject & Mask',
         type: 'toggle',
         defaultValue: false,
+      },
+      {
+        key: 'outputFormat',
+        label: 'Output Format',
+        group: 'Export',
+        type: 'select',
+        defaultValue: 'png',
+        options: [
+          { label: 'PNG (Lossless)', value: 'png' },
+          { label: 'WebP (Smaller)', value: 'webp' },
+        ],
       },
     );
   }
@@ -1911,10 +1923,10 @@ export function getToolWorkspaceProfile(
     slug === 'color-picker' ||
     slug === 'favicon-generator' ||
     slug === 'background-eraser' ||
+    slug === 'background-remover' ||
     slug === 'image-to-svg' ||
     ((!target || browserSupportedTargets.has(target)) &&
       (!source || !browserUnsupportedSources.has(source)) &&
-      slug !== 'background-remover' &&
       slug !== 'image-enhancer');
 
   const accept =
@@ -1933,9 +1945,11 @@ export function getToolWorkspaceProfile(
             ? 'enhancer'
             : slug === 'background-eraser'
               ? 'bg-eraser'
-              : slug === 'image-to-svg'
-                ? 'image-to-svg'
-                : undefined;
+              : slug === 'background-remover'
+                ? 'bg-remover'
+                : slug === 'image-to-svg'
+                  ? 'image-to-svg'
+                  : undefined;
 
   return {
     family: 'image',
@@ -1948,6 +1962,7 @@ export function getToolWorkspaceProfile(
       slug !== 'color-palette-extractor' &&
       slug !== 'color-picker' &&
       slug !== 'background-eraser' &&
+      slug !== 'background-remover' &&
       slug !== 'image-to-svg',
     maxSizeMb: 50,
     actionLabel:
@@ -1961,7 +1976,9 @@ export function getToolWorkspaceProfile(
               ? 'Enhance Image'
               : slug === 'background-eraser'
                 ? 'Export Cutout'
-                : slug === 'image-to-svg'
+                : slug === 'background-remover'
+                  ? 'Remove Background'
+                  : slug === 'image-to-svg'
                   ? 'Trace to SVG'
                   : target
                     ? `Convert to ${target}`
@@ -1980,7 +1997,9 @@ export function getToolWorkspaceProfile(
           ? '1× → 16×'
           : slug === 'background-eraser'
             ? 'MASK · PNG'
-            : slug === 'image-to-svg'
+            : slug === 'background-remover'
+              ? 'COLOR KEY · PNG'
+              : slug === 'image-to-svg'
               ? 'RASTER → SVG'
               : undefined,
     specialKind,

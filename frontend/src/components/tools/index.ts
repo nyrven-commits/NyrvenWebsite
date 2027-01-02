@@ -1,5 +1,6 @@
 export { AdvancedSettingsPanel } from './AdvancedSettingsPanel';
 export { BackgroundEraserWorkspace } from './BackgroundEraserWorkspace';
+export { BackgroundRemoverWorkspace } from './BackgroundRemoverWorkspace';
 export { ColorPickerWorkspace } from './ColorPickerWorkspace';
 export { DevTextWorkspace } from './DevTextWorkspace';
 export { FileConverterWorkspace } from './FileConverterWorkspace';

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   BackgroundEraserWorkspace,
+  BackgroundRemoverWorkspace,
   ColorPickerWorkspace,
   DevTextWorkspace,
   FileConverterWorkspace,
@@ -152,7 +153,11 @@ export function ToolPlaceholderPage() {
                   : 'Engine Profile'}
             </Badge>
             <Badge variant="neutral">
-              {tool.creditCost > 0 ? `${tool.creditCost} credits` : 'Free'}
+              {profile.mode === 'browser'
+                ? 'No credits'
+                : tool.creditCost > 0
+                  ? `${tool.creditCost} credits`
+                  : 'Free'}
             </Badge>
           </div>
         </header>
@@ -192,6 +197,8 @@ export function ToolPlaceholderPage() {
           <ColorPickerWorkspace profile={profile} />
         ) : profile.specialKind === 'bg-eraser' ? (
           <BackgroundEraserWorkspace profile={profile} availability={tool.availability} />
+        ) : profile.specialKind === 'bg-remover' ? (
+          <BackgroundRemoverWorkspace profile={profile} availability={tool.availability} />
         ) : profile.specialKind === 'enhancer' ? (
           <ImageEnhancerWorkspace
             slug={tool.slug}
