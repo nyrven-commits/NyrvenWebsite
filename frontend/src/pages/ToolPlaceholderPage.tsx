@@ -15,6 +15,7 @@ import { PublicShell } from '@/layouts';
 import { DEFAULT_TOOL_CATALOG, fetchToolCatalogConfig } from '@/services/stage3';
 import { isServerToolId } from '@/services/tools';
 import type { ToolCatalogEntry } from '@/types/auth';
+import { resolveToolCreditBadgeLabel, resolveToolEngineBadgeLabel } from '@/utils/toolBadges';
 
 export function ToolPlaceholderPage() {
   const { toolSlug } = useParams<{ toolSlug: string }>();
@@ -146,18 +147,10 @@ export function ToolPlaceholderPage() {
           <div className="flex flex-wrap items-center gap-xs md:justify-end">
             <Badge variant="neutral">{tool.category}</Badge>
             <Badge variant={profile.mode === 'browser' ? 'cyan' : 'neutral'}>
-              {profile.mode === 'browser'
-                ? 'Live In-Browser'
-                : isServerTool
-                  ? 'Server Engine'
-                  : 'Engine Profile'}
+              {resolveToolEngineBadgeLabel(profile, isServerTool)}
             </Badge>
             <Badge variant="neutral">
-              {profile.mode === 'browser'
-                ? 'No credits'
-                : tool.creditCost > 0
-                  ? `${tool.creditCost} credits`
-                  : 'Free'}
+              {resolveToolCreditBadgeLabel(profile, tool.creditCost)}
             </Badge>
           </div>
         </header>

@@ -19,6 +19,7 @@ import {
   fetchToolCatalogConfig,
 } from '@/services/stage3';
 import type { ToolCatalogEntry } from '@/types/auth';
+import { resolveToolGridCreditLabel } from '@/utils/toolBadges';
 
 /* ── 1. README TERMINAL DOCS (exact ref lines, safe React JSX) ───────────── */
 type ReadmeTabKey = 'readme' | 'ecosystem' | 'philosophy';
@@ -1258,7 +1259,7 @@ export function HomePage() {
                           {tool.name}
                         </h3>
                         <span className="shrink-0 font-mono text-[10px] text-accent-cyan">
-                          {tool.creditCost > 0 ? `${tool.creditCost} cr` : 'FREE'}
+                          {resolveToolGridCreditLabel(tool.processingMode, tool.creditCost)}
                         </span>
                       </div>
                       <p className="mt-xs font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">

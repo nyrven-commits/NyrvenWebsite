@@ -20,7 +20,7 @@ interface DecodedSource {
   release: () => void;
 }
 
-async function decodeFile(file: File): Promise<DecodedSource> {
+async function decodeFile(file: Blob): Promise<DecodedSource> {
   if (typeof createImageBitmap === 'function') {
     try {
       const bitmap = await createImageBitmap(file);
@@ -74,6 +74,28 @@ export async function loadRgbaFromFile(file: File): Promise<LoadedRgbaImage> {
       sourceHeight: decoded.height,
       scaled: target.scale < 1,
     };
+  } finally {
+    decoded.release();
+  }
+}
+
+/**
+ * Decodes an already-validated AI output blob without resizing it.
+ *
+ * The provider preserves the submitted dimensions, so any scaling here would desync the
+ * alpha mask from the reported metadata.
+ */
+export async function loadRgbaFromBlob(blob: Blob): Promise<RgbaImage> {
+  const decoded = await decodeFile(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = decoded.width;
+    canvas.height = decoded.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Canvas 2D context unavailable.');
+    ctx.drawImage(decoded.source, 0, 0, decoded.width, decoded.height);
+    const data = ctx.getImageData(0, 0, decoded.width, decoded.height);
+    return { width: data.width, height: data.height, data: data.data };
   } finally {
     decoded.release();
   }

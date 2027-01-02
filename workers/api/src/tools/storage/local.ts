@@ -177,6 +177,16 @@ export class LocalObjectStorage implements ObjectStorage {
     return { url: url.toString(), expiresAtMs };
   }
 
+  async putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
+    this.putLocalObject(key, bytes, contentType);
+  }
+
+  async getObject(key: string): Promise<{ bytes: Uint8Array; contentType?: string } | null> {
+    const record = this.getLocalObject(key);
+    if (!record) return null;
+    return { bytes: record.bytes, contentType: record.contentType };
+  }
+
   async head(key: string): Promise<ObjectHead | null> {
     if (!isValidObjectKey(key)) return null;
     const record = localObjectMap().get(key);

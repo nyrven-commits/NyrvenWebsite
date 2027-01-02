@@ -1,5 +1,7 @@
-import { TOOL_ERROR_CODES } from '@nyrven/tools-contract';
+import { AI_MAX_INPUT_BYTES, TOOL_ERROR_CODES } from '@nyrven/tools-contract';
 import { buildSecurityHeaders } from '../middleware/cors';
+import { buildAiCapabilities } from '../tools/ai/capabilities';
+import { AiService, buildAiResponseHeaders, type AiBinaryResult } from '../tools/ai/service';
 import { ToolsError } from '../tools/errors';
 import {
   getDefaultToolsRuntime,
@@ -82,6 +84,56 @@ function authenticateProcessor(request: Request, runtime: ToolsRuntime): void {
 
 function resolveBaseUrl(request: Request, runtime: ToolsRuntime): string {
   return runtime.config.publicBaseUrl || new URL(request.url).origin;
+}
+
+async function readBinaryBody(request: Request, maxBytes: number): Promise<Uint8Array> {
+  const rawLength = request.headers.get('Content-Length');
+  if (rawLength) {
+    const declared = Number(rawLength);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      throw new ToolsError(
+        TOOL_ERROR_CODES.PAYLOAD_TOO_LARGE,
+        413,
+        'The uploaded image exceeds the 25 MB limit.'
+      );
+    }
+  }
+  let buffer: ArrayBuffer;
+  try {
+    buffer = await request.arrayBuffer();
+  } catch {
+    throw new ToolsError(
+      TOOL_ERROR_CODES.INVALID_INPUT,
+      400,
+      'The image body could not be read.'
+    );
+  }
+  if (buffer.byteLength > maxBytes) {
+    throw new ToolsError(
+      TOOL_ERROR_CODES.PAYLOAD_TOO_LARGE,
+      413,
+      'The uploaded image exceeds the 25 MB limit.'
+    );
+  }
+  return new Uint8Array(buffer);
+}
+
+function binaryAiResponse(
+  result: AiBinaryResult,
+  requestId: string,
+  allowedOrigin: string | null
+): Response {
+  const headers = buildSecurityHeaders(allowedOrigin);
+  headers.set('Content-Type', result.mime);
+  headers.set('Content-Length', String(result.bytes.byteLength));
+  headers.set('Cache-Control', 'no-store');
+  headers.set('X-Request-Id', requestId);
+  const safeName = result.filename.replace(/[^A-Za-z0-9._-]/g, '_') || 'download.bin';
+  headers.set('Content-Disposition', `attachment; filename="${safeName}"`);
+  for (const [key, value] of Object.entries(buildAiResponseHeaders(result.metadata))) {
+    headers.set(key, value);
+  }
+  return new Response(result.bytes as unknown as BodyInit, { status: result.status, headers });
 }
 
 function localObjectStorage(runtime: ToolsRuntime): LocalObjectStorage | null {
@@ -250,6 +302,47 @@ export async function handleToolsRoutes(
     }
     const data = await service.listTools();
     return jsonResponse(data, 200, requestId, allowedOrigin);
+  }
+
+  if (pathname === '/api/tools/ai/capabilities') {
+    if (request.method !== 'GET') {
+      return methodNotAllowedResponse(requestId, allowedOrigin, 'GET, OPTIONS');
+    }
+    return jsonResponse(buildAiCapabilities(runtime.config), 200, requestId, allowedOrigin);
+  }
+
+  if (
+    pathname === '/api/tools/ai/background-removal' ||
+    pathname === '/api/tools/ai/enhance'
+  ) {
+    if (request.method !== 'POST') {
+      return methodNotAllowedResponse(requestId, allowedOrigin, 'POST, OPTIONS');
+    }
+    const caller = await authenticateUser(request, env);
+    const aiService = new AiService(runtime);
+    const idempotencyKey = request.headers.get('Idempotency-Key');
+    const bytes = await readBinaryBody(request, AI_MAX_INPUT_BYTES);
+    const declaredMime = request.headers.get('Content-Type');
+
+    if (pathname === '/api/tools/ai/background-removal') {
+      const result = await aiService.backgroundRemoval(caller, {
+        bytes,
+        declaredMime,
+        idempotencyKey,
+      });
+      return binaryAiResponse(result, requestId, allowedOrigin);
+    }
+
+    const url = new URL(request.url);
+    const result = await aiService.enhance(caller, {
+      bytes,
+      declaredMime,
+      idempotencyKey,
+      scale: url.searchParams.get('scale'),
+      imageType: url.searchParams.get('imageType'),
+      outputFormat: url.searchParams.get('outputFormat'),
+    });
+    return binaryAiResponse(result, requestId, allowedOrigin);
   }
 
   if (pathname === '/api/tools/uploads') {

@@ -44,6 +44,7 @@ import { OperationType, auth, db, handleFirestoreError } from '@/lib/firebase';
 import { DISPLAY_NAME_COOLDOWN_MS, getTierForXp } from '@/data/tiers';
 import { OWNER_ADMIN_EMAIL } from '@/services/admin';
 import type { QrisOrderDto } from '@/services/payments';
+import { mergeAuthoritativeWallet } from '@/utils/walletSync';
 import type {
   AuthUser,
   CreditLedgerEntry,
@@ -528,6 +529,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reloadAccountData = useCallback(async () => {
     const uid = auth.currentUser?.uid || userProfile?.uid;
     if (!uid) return;
+
+    // Credits are written by the Worker, so always re-read the authoritative wallet
+    // fields before refreshing the ledger/activity lists.
+    const snapshot = await getDoc(doc(db, 'users', uid));
+    if (snapshot.exists()) {
+      const raw = snapshot.data() as Record<string, unknown>;
+      setUserProfile((prev) => (prev ? mergeAuthoritativeWallet(prev, raw) : prev));
+    }
+
     await loadAccountSubcollections(uid);
   }, [loadAccountSubcollections, userProfile?.uid]);
 

@@ -9,6 +9,27 @@ export interface R2StorageConfig {
   region: string;
 }
 
+export interface AiOperationConfig {
+  enabled: boolean;
+  /** Positive integer customer credit price, or null when not configured. */
+  creditCost: number | null;
+  /** Optional provider infrastructure cost estimate in USD, tracked separately from credits. */
+  providerCostUsd: number | null;
+  providerConfigured: boolean;
+}
+
+export interface AiConfig {
+  backgroundRemoval: AiOperationConfig;
+  enhance: AiOperationConfig;
+  rateLimitMax: number;
+  rateLimitWindowMs: number;
+  providerTimeoutMs: number;
+  enhanceEndpoint: string | null;
+  enhanceToken: string | null;
+  enhanceTileSize: number;
+  enhanceTileOverlap: number;
+}
+
 export interface ToolsConfig {
   appEnv: string;
   storageMode: 'r2' | 'local';
@@ -24,6 +45,7 @@ export interface ToolsConfig {
   firebaseProjectId: string;
   firebaseDatabaseId: string;
   r2: R2StorageConfig | null;
+  ai: AiConfig;
 }
 
 function readInt(
@@ -41,6 +63,35 @@ function readInt(
 function readBool(raw: string | undefined, fallback: boolean): boolean {
   if (!raw) return fallback;
   return ['1', 'true', 'yes', 'on'].includes(raw.trim().toLowerCase());
+}
+
+/** Reads a strictly positive integer; anything else means "not configured". */
+function readPositiveIntOrNull(raw: string | undefined): number | null {
+  if (!raw || !raw.trim()) return null;
+  const value = Number(raw.trim());
+  if (!Number.isInteger(value) || value <= 0) return null;
+  return value;
+}
+
+function readNonNegativeNumberOrNull(raw: string | undefined): number | null {
+  if (!raw || !raw.trim()) return null;
+  const value = Number(raw.trim());
+  if (!Number.isFinite(value) || value < 0) return null;
+  return value;
+}
+
+function normalizePrivateHttpsUrl(raw: string | undefined): string | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!host || host === 'localhost' || host.endsWith('.localhost')) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 function normalizeBaseUrl(raw: string | undefined): string | null {
@@ -119,6 +170,32 @@ export function loadToolsConfig(env: Env): ToolsConfig {
     };
   }
 
+  const enhanceEndpoint = normalizePrivateHttpsUrl(env.TOOLS_AI_ENHANCE_ENDPOINT);
+  const enhanceToken = env.TOOLS_AI_ENHANCE_TOKEN?.trim() || null;
+  const hasRmbgBinding = Boolean(env.AI && typeof env.AI.run === 'function');
+
+  const ai: AiConfig = {
+    backgroundRemoval: {
+      enabled: readBool(env.TOOLS_AI_BG_REMOVAL_ENABLED, false),
+      creditCost: readPositiveIntOrNull(env.TOOLS_AI_BG_REMOVAL_CREDIT_COST),
+      providerCostUsd: readNonNegativeNumberOrNull(env.TOOLS_AI_BG_REMOVAL_PROVIDER_COST_USD) ?? 0.018,
+      providerConfigured: hasRmbgBinding,
+    },
+    enhance: {
+      enabled: readBool(env.TOOLS_AI_ENHANCE_ENABLED, false),
+      creditCost: readPositiveIntOrNull(env.TOOLS_AI_ENHANCE_CREDIT_COST),
+      providerCostUsd: readNonNegativeNumberOrNull(env.TOOLS_AI_ENHANCE_PROVIDER_COST_USD),
+      providerConfigured: Boolean(enhanceEndpoint && enhanceToken),
+    },
+    rateLimitMax: readInt(env.TOOLS_AI_RATE_LIMIT_MAX, 10, 1, 500),
+    rateLimitWindowMs: readInt(env.TOOLS_AI_RATE_LIMIT_WINDOW_SEC, 60, 5, 3600) * 1000,
+    providerTimeoutMs: readInt(env.TOOLS_AI_PROVIDER_TIMEOUT_SEC, 60, 5, 180) * 1000,
+    enhanceEndpoint,
+    enhanceToken,
+    enhanceTileSize: readInt(env.TOOLS_AI_ENHANCE_TILE_SIZE, 512, 128, 2048),
+    enhanceTileOverlap: readInt(env.TOOLS_AI_ENHANCE_TILE_OVERLAP, 32, 0, 256),
+  };
+
   return {
     appEnv,
     storageMode,
@@ -137,5 +214,6 @@ export function loadToolsConfig(env: Env): ToolsConfig {
     firebaseProjectId: env.FIREBASE_PROJECT_ID?.trim() || '',
     firebaseDatabaseId: env.FIREBASE_DATABASE_ID?.trim() || '(default)',
     r2,
+    ai,
   };
 }

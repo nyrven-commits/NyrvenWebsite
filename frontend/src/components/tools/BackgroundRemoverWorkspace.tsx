@@ -27,6 +27,7 @@ import {
   sharedImageData,
 } from '@/utils/backgroundCutoutClient';
 import { AdvancedSettingsPanel } from './AdvancedSettingsPanel';
+import { AiBackgroundRemoval } from './AiBackgroundRemoval';
 import { ToolRangeSlider, ToolSelect, ToolToggleSwitch } from './ToolControls';
 import {
   FileDropZone,
@@ -42,7 +43,13 @@ interface BackgroundRemoverWorkspaceProps {
 }
 
 type DetectionMode = 'edge-connected' | 'global';
+type EngineMode = 'local' | 'ai';
 type BackdropMode = 'checker' | 'dark' | 'light';
+
+const ENGINE_OPTIONS: Array<{ id: EngineMode; label: string; icon: string; hint: string }> = [
+  { id: 'local', label: 'Local Color Key', icon: 'palette', hint: 'Offline · no upload · free' },
+  { id: 'ai', label: 'AI Background Removal', icon: 'auto_awesome', hint: 'Cloud AI · credits per run' },
+];
 
 interface ExportResult {
   url: string;
@@ -83,6 +90,13 @@ export function BackgroundRemoverWorkspace({
   const { pushToast } = useToast();
   const defaults = useMemo(() => buildDefaultSettingValues(profile.fields), [profile.fields]);
   const [settings, setSettings] = useState<SettingValues>(defaults);
+  const [engine, setEngine] = useState<EngineMode>('local');
+  const [aiMounted, setAiMounted] = useState(false);
+
+  const selectEngine = useCallback((next: EngineMode) => {
+    setEngine(next);
+    if (next === 'ai') setAiMounted(true);
+  }, []);
 
   const [file, setFile] = useState<File | null>(null);
   const [sourceImage, setSourceImage] = useState<RgbaImage | null>(null);
@@ -859,5 +873,87 @@ export function BackgroundRemoverWorkspace({
     </div>
   );
 
-  return <ToolWorkspaceLayout controls={controls} workspace={workspace} stickyControls />;
+  return (
+    <div className="min-w-0 space-y-lg">
+      <div className="flex flex-col gap-md rounded-md border border-light-border bg-light-surface p-md dark:border-dark-border dark:bg-dark-surface sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-accent-cyan"
+            aria-hidden="true"
+          >
+            layers
+          </span>
+          <div className="min-w-0">
+            <p className="font-label text-label-md font-semibold text-light-on-background dark:text-dark-primary">
+              Removal engine
+            </p>
+            <p className="font-body text-[11.5px] leading-snug text-light-text-muted dark:text-dark-text-muted">
+              Local Color Key runs offline in your browser with no upload and no credits. AI
+              Background Removal uses cloud inference and charges credits per run.
+            </p>
+          </div>
+        </div>
+        <div
+          role="group"
+          aria-label="Background removal engine"
+          className="grid shrink-0 grid-cols-1 gap-xs sm:grid-cols-2"
+        >
+          {ENGINE_OPTIONS.map((option) => {
+            const active = engine === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled}
+                onClick={() => selectEngine(option.id)}
+                className={`flex min-w-0 items-center gap-2 rounded-sm border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan disabled:cursor-not-allowed disabled:opacity-40 ${
+                  active
+                    ? 'border-accent-cyan/60 bg-accent-cyan/10'
+                    : 'border-light-border bg-light-background hover:border-accent-cyan/40 dark:border-dark-border dark:bg-dark-background'
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-[17px] ${
+                    active ? 'text-accent-cyan' : 'text-light-text-muted dark:text-dark-text-muted'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {option.icon}
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={`block truncate font-label text-[12px] font-medium ${
+                      active
+                        ? 'text-accent-cyan'
+                        : 'text-light-on-background dark:text-dark-primary'
+                    }`}
+                  >
+                    {option.label}
+                  </span>
+                  <span className="block truncate font-mono text-[9.5px] text-light-text-muted dark:text-dark-text-muted">
+                    {option.hint}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={engine === 'local' ? '' : 'hidden'}>
+        <ToolWorkspaceLayout controls={controls} workspace={workspace} stickyControls />
+      </div>
+
+      {aiMounted ? (
+        <div className={engine === 'ai' ? '' : 'hidden'}>
+          <AiBackgroundRemoval
+            profile={profile}
+            availability={availability}
+            enabled={engine === 'ai'}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
 }

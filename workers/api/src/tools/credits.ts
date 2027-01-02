@@ -1,6 +1,6 @@
 import { TOOL_ERROR_CODES } from '@nyrven/tools-contract';
 import { ToolsError } from './errors';
-import type { CreditLedgerDoc, ToolJobDoc, UserProfileDoc, WalletSource } from './types';
+import type { CreditInfo, CreditLedgerDoc, UserProfileDoc, WalletSource } from './types';
 
 export interface CreditDeduction {
   unlimited: boolean;
@@ -151,9 +151,17 @@ export function computeCreditDeduction(params: {
  * Mirrors the existing admin refund policy: daily wallet amounts are restored
  * up to the user's daily cap and any overflow goes to purchased credits.
  */
+export type RefundableCreditJob = {
+  id: string;
+  uid: string;
+  toolName: string;
+  toolId: string;
+  credit: Pick<CreditInfo, 'charged' | 'walletSource'>;
+};
+
 export function computeCreditRefund(params: {
   user: UserProfileDoc;
-  job: ToolJobDoc;
+  job: RefundableCreditJob;
   reason: string;
   nowMs: number;
 }): CreditRefund | null {

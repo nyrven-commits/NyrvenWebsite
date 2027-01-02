@@ -40,6 +40,16 @@ export const TOOL_ERROR_CODES = {
   UNAUTHORIZED_PROCESSOR: 'UNAUTHORIZED_PROCESSOR',
   PROCESSOR_AUTH_NOT_CONFIGURED: 'PROCESSOR_AUTH_NOT_CONFIGURED',
   TOOLS_MISCONFIGURED: 'TOOLS_MISCONFIGURED',
+  AI_DISABLED: 'AI_DISABLED',
+  AI_PRICING_NOT_CONFIGURED: 'AI_PRICING_NOT_CONFIGURED',
+  AI_PROVIDER_NOT_CONFIGURED: 'AI_PROVIDER_NOT_CONFIGURED',
+  AI_RATE_LIMITED: 'AI_RATE_LIMITED',
+  AI_REQUEST_IN_PROGRESS: 'AI_REQUEST_IN_PROGRESS',
+  AI_PROVIDER_FAILED: 'AI_PROVIDER_FAILED',
+  AI_PROVIDER_TIMEOUT: 'AI_PROVIDER_TIMEOUT',
+  AI_PROVIDER_OUTPUT_INVALID: 'AI_PROVIDER_OUTPUT_INVALID',
+  IMAGE_DIMENSIONS_TOO_LARGE: 'IMAGE_DIMENSIONS_TOO_LARGE',
+  ENHANCEMENT_OUTPUT_TOO_LARGE: 'ENHANCEMENT_OUTPUT_TOO_LARGE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -557,4 +567,174 @@ export interface ProcessorFailPayload {
     message: string;
     retryable: boolean;
   };
+}
+
+/* AI operations (Phase 2D background removal, Phase 2E image enhancement) */
+
+export const AI_CONTRACT_VERSION = 1;
+export const AI_MAX_EDGE = 4096;
+export const AI_MAX_PIXELS = 16_000_000;
+export const AI_MAX_INPUT_BYTES = 25 * 1024 * 1024;
+export const AI_MAX_OUTPUT_BYTES = 50 * 1024 * 1024;
+
+export const AI_OPERATION_IDS = ['background-removal', 'enhance'] as const;
+export type AiOperationId = (typeof AI_OPERATION_IDS)[number];
+
+export const AI_TOOL_IDS: Record<AiOperationId, string> = {
+  'background-removal': 'background-remover',
+  enhance: 'image-enhancer',
+};
+
+export const AI_BACKGROUND_REMOVAL_MODEL = 'bria/rmbg-3.0';
+
+export const AI_ENHANCEMENT_SCALES = [2, 4] as const;
+export type AiEnhancementScale = (typeof AI_ENHANCEMENT_SCALES)[number];
+
+export const AI_ENHANCEMENT_IMAGE_TYPES = ['photo', 'illustration'] as const;
+export type AiEnhancementImageType = (typeof AI_ENHANCEMENT_IMAGE_TYPES)[number];
+
+export const AI_ENHANCEMENT_OUTPUT_FORMATS = ['png', 'webp'] as const;
+export type AiEnhancementOutputFormat = (typeof AI_ENHANCEMENT_OUTPUT_FORMATS)[number];
+
+export const AI_ENHANCEMENT_MODELS = {
+  scale2: 'RealESRGAN_x2plus',
+  photo4x: 'RealESRGAN_x4plus',
+  illustration4x: 'RealESRGAN_x4plus_anime_6B',
+} as const;
+export type AiEnhancementModel =
+  (typeof AI_ENHANCEMENT_MODELS)[keyof typeof AI_ENHANCEMENT_MODELS];
+
+/**
+ * Approved model matrix. Anime / illustration input is only supported at 4x;
+ * 2x is photo-only. Callers must reject unsupported combinations before
+ * resolving the model.
+ */
+export function isEnhancementCombinationSupported(
+  scale: AiEnhancementScale,
+  imageType: AiEnhancementImageType
+): boolean {
+  if (scale === 2) return imageType === 'photo';
+  return true;
+}
+
+export function resolveEnhancementModel(
+  scale: AiEnhancementScale,
+  imageType: AiEnhancementImageType
+): AiEnhancementModel | null {
+  if (scale === 2) {
+    return imageType === 'photo' ? AI_ENHANCEMENT_MODELS.scale2 : null;
+  }
+  return imageType === 'illustration'
+    ? AI_ENHANCEMENT_MODELS.illustration4x
+    : AI_ENHANCEMENT_MODELS.photo4x;
+}
+
+export function isAiEnhancementScale(value: unknown): value is AiEnhancementScale {
+  return value === 2 || value === 4;
+}
+
+export function isAiEnhancementImageType(value: unknown): value is AiEnhancementImageType {
+  return value === 'photo' || value === 'illustration';
+}
+
+export function isAiEnhancementOutputFormat(value: unknown): value is AiEnhancementOutputFormat {
+  return value === 'png' || value === 'webp';
+}
+
+export const AI_INPUT_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export type AiInputMimeType = (typeof AI_INPUT_MIME_TYPES)[number];
+
+export const AI_OUTPUT_MIME_BY_FORMAT: Record<
+  AiEnhancementOutputFormat,
+  { mime: string; ext: string }
+> = {
+  png: { mime: 'image/png', ext: 'png' },
+  webp: { mime: 'image/webp', ext: 'webp' },
+};
+
+export const AI_LIMITS = {
+  maxEdge: AI_MAX_EDGE,
+  maxPixels: AI_MAX_PIXELS,
+  maxInputBytes: AI_MAX_INPUT_BYTES,
+  maxOutputBytes: AI_MAX_OUTPUT_BYTES,
+} as const;
+
+export type AiCapabilityReason =
+  | 'available'
+  | 'disabled'
+  | 'pricing_not_configured'
+  | 'provider_not_configured';
+
+export interface AiOperationCapability {
+  operation: AiOperationId;
+  toolId: string;
+  available: boolean;
+  reason: AiCapabilityReason;
+  creditCost: number | null;
+  model: string;
+  inputMimeTypes: readonly string[];
+  outputMimeTypes: readonly string[];
+  limits: typeof AI_LIMITS;
+}
+
+export interface AiEnhanceCapability extends AiOperationCapability {
+  operation: 'enhance';
+  models: typeof AI_ENHANCEMENT_MODELS;
+  scales: readonly AiEnhancementScale[];
+  imageTypes: readonly AiEnhancementImageType[];
+  outputFormats: readonly AiEnhancementOutputFormat[];
+}
+
+export interface AiBackgroundRemovalCapability extends AiOperationCapability {
+  operation: 'background-removal';
+  model: typeof AI_BACKGROUND_REMOVAL_MODEL;
+}
+
+export interface AiCapabilitiesResponse {
+  ok: true;
+  contractVersion: number;
+  limits: typeof AI_LIMITS;
+  operations: {
+    backgroundRemoval: AiBackgroundRemovalCapability;
+    enhance: AiEnhanceCapability;
+  };
+}
+
+export const AI_HEADER_NAMES = {
+  operation: 'X-Nyrven-Operation',
+  model: 'X-Nyrven-Model',
+  inputWidth: 'X-Nyrven-Input-Width',
+  inputHeight: 'X-Nyrven-Input-Height',
+  outputWidth: 'X-Nyrven-Output-Width',
+  outputHeight: 'X-Nyrven-Output-Height',
+  outputFormat: 'X-Nyrven-Output-Format',
+  creditCost: 'X-Nyrven-Credit-Cost',
+  creditsCharged: 'X-Nyrven-Credits-Charged',
+  walletSource: 'X-Nyrven-Wallet-Source',
+  creditState: 'X-Nyrven-Credit-State',
+  operationId: 'X-Nyrven-Operation-Id',
+  replayed: 'X-Nyrven-Replayed',
+  tiled: 'X-Nyrven-Tiled',
+} as const;
+
+export const AI_EXPOSED_HEADERS: readonly string[] = [
+  'X-Request-Id',
+  ...Object.values(AI_HEADER_NAMES),
+];
+
+export interface AiResponseMetadata {
+  operation: AiOperationId;
+  model: string;
+  inputWidth: number;
+  inputHeight: number;
+  outputWidth: number;
+  outputHeight: number;
+  outputFormat: AiEnhancementOutputFormat;
+  creditCost: number;
+  creditsCharged: number;
+  walletSource: string;
+  creditState: string;
+  operationId: string;
+  replayed: boolean;
+  tiled: boolean;
 }

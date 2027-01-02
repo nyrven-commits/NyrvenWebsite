@@ -26,6 +26,19 @@ export interface Env {
   TOOLS_PROCESSOR_LEASE_SEC?: string;
   TOOLS_ALLOW_GUESTS?: string;
   TOOLS_PUBLIC_BASE_URL?: string;
+  // AI tools (disabled by default; see docs/PHASE2D_2E_AI_TOOLS.md)
+  TOOLS_AI_BG_REMOVAL_ENABLED?: string;
+  TOOLS_AI_BG_REMOVAL_CREDIT_COST?: string;
+  TOOLS_AI_BG_REMOVAL_PROVIDER_COST_USD?: string;
+  TOOLS_AI_ENHANCE_ENABLED?: string;
+  TOOLS_AI_ENHANCE_CREDIT_COST?: string;
+  TOOLS_AI_ENHANCE_PROVIDER_COST_USD?: string;
+  TOOLS_AI_RATE_LIMIT_MAX?: string;
+  TOOLS_AI_RATE_LIMIT_WINDOW_SEC?: string;
+  TOOLS_AI_PROVIDER_TIMEOUT_SEC?: string;
+  TOOLS_AI_ENHANCE_ENDPOINT?: string;
+  TOOLS_AI_ENHANCE_TILE_SIZE?: string;
+  TOOLS_AI_ENHANCE_TILE_OVERLAP?: string;
 
   // Secret bindings (never expose to client or commit to repo)
   FIREBASE_SERVICE_ACCOUNT_JSON?: string;
@@ -44,4 +57,12 @@ export interface Env {
   TOOLS_R2_SECRET_ACCESS_KEY?: string;
   TOOLS_PROCESSOR_SERVICE_TOKEN?: string;
   TOOLS_LOCAL_STORAGE_SECRET?: string;
+  TOOLS_AI_ENHANCE_TOKEN?: string;
+
+  // Cloudflare Workers AI binding (`env.AI.run(...)`), used for Bria RMBG 3.0 only.
+  AI?: WorkersAiBinding;
+}
+
+export interface WorkersAiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
 }

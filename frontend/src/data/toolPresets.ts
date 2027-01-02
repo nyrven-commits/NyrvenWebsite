@@ -119,123 +119,9 @@ function buildImageFields(slug: string, source?: string, target?: string): ToolS
   const isPalette = slug === 'color-palette-extractor';
 
   if (slug === 'image-enhancer') {
-    return [
-      {
-        key: 'upscaleFactor',
-        label: 'Upscale Factor',
-        group: 'Enhancement',
-        type: 'select',
-        defaultValue: '2x',
-        options: [
-          { label: '1× (Denoise & Sharpen only)', value: '1x' },
-          { label: '2× Resolution', value: '2x' },
-          { label: '4× Super-Resolution', value: '4x' },
-          { label: '6× High-Detail Upscale', value: '6x' },
-          { label: '8× Ultra-Resolution', value: '8x' },
-          { label: '12× Extreme Upscale', value: '12x' },
-          { label: '16× Maximum Upscale', value: '16x' },
-        ],
-      },
-      {
-        key: 'enhanceProfile',
-        label: 'Enhancement Profile',
-        group: 'Enhancement',
-        type: 'select',
-        defaultValue: 'auto',
-        options: [
-          { label: 'Auto Detect (Recommended)', value: 'auto' },
-          { label: 'Photo / Realistic', value: 'photo' },
-          { label: 'Illustration / Anime', value: 'art' },
-          { label: 'Text & Documents', value: 'text' },
-        ],
-      },
-      {
-        key: 'denoiseStrength',
-        label: 'Denoise Strength',
-        group: 'Enhancement',
-        type: 'range',
-        min: 0,
-        max: 100,
-        step: 5,
-        defaultValue: 25,
-        unit: '%',
-      },
-      {
-        key: 'sharpenStrength',
-        label: 'Sharpen Strength',
-        group: 'Enhancement',
-        type: 'range',
-        min: 0,
-        max: 100,
-        step: 5,
-        defaultValue: 40,
-        unit: '%',
-      },
-      {
-        key: 'detailRecovery',
-        label: 'Detail Recovery',
-        group: 'Enhancement',
-        type: 'range',
-        min: 0,
-        max: 100,
-        step: 5,
-        defaultValue: 35,
-        unit: '%',
-      },
-      {
-        key: 'faceRestore',
-        label: 'Face & Portrait Restore',
-        group: 'Enhancement',
-        type: 'toggle',
-        defaultValue: true,
-      },
-      {
-        key: 'colorEnhance',
-        label: 'Auto Color & Contrast',
-        group: 'Enhancement',
-        type: 'toggle',
-        defaultValue: true,
-      },
-      {
-        key: 'outputFormat',
-        label: 'Output Format',
-        group: 'Output',
-        type: 'select',
-        defaultValue: 'png',
-        options: [
-          { label: 'PNG (Lossless)', value: 'png' },
-          { label: 'JPG (Compact)', value: 'jpg' },
-          { label: 'WebP (Modern)', value: 'webp' },
-        ],
-      },
-      {
-        key: 'quality',
-        label: 'Output Quality',
-        group: 'Output',
-        type: 'range',
-        min: 10,
-        max: 100,
-        step: 1,
-        defaultValue: 92,
-        unit: '%',
-        description: 'Applies to JPG and WebP output.',
-      },
-      {
-        key: 'preserveTransparency',
-        label: 'Preserve transparent background',
-        group: 'Output',
-        type: 'toggle',
-        defaultValue: true,
-      },
-      {
-        key: 'filenameSuffix',
-        label: 'Filename Suffix',
-        group: 'Output',
-        type: 'text',
-        defaultValue: '-enhanced',
-        placeholder: '-enhanced',
-      },
-    ];
+    // The enhancer renders server-driven controls in its own workspace; there are no
+    // local processing settings to expose through the generic fields panel.
+    return [];
   }
 
   if (slug === 'background-eraser') {
@@ -711,7 +597,7 @@ function buildImageFields(slug: string, source?: string, target?: string): ToolS
       label: 'Apply gentle sharpen',
       group: 'Transform & Enhancement',
       type: 'toggle',
-      defaultValue: slug === 'image-enhancer',
+      defaultValue: false,
     },
     {
       key: 'stripMetadata',
@@ -1930,9 +1816,11 @@ export function getToolWorkspaceProfile(
       slug !== 'image-enhancer');
 
   const accept =
-    source && FORMAT_ACCEPT_MAP[source]
-      ? FORMAT_ACCEPT_MAP[source]
-      : 'image/*,.png,.jpg,.jpeg,.webp,.avif,.bmp,.svg,.gif,.tif,.tiff,.heic';
+    slug === 'image-enhancer'
+      ? '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp'
+      : source && FORMAT_ACCEPT_MAP[source]
+        ? FORMAT_ACCEPT_MAP[source]
+        : 'image/*,.png,.jpg,.jpeg,.webp,.avif,.bmp,.svg,.gif,.tif,.tiff,.heic';
 
   const specialKind: ToolWorkspaceProfile['specialKind'] =
     slug === 'color-palette-extractor'
@@ -1957,14 +1845,20 @@ export function getToolWorkspaceProfile(
     sourceFormat: source,
     targetFormat: target,
     accept,
-    acceptLabel: source ? `${source} Images` : 'Image Files',
+    acceptLabel:
+      slug === 'image-enhancer'
+        ? 'PNG / JPEG / WebP'
+        : source
+          ? `${source} Images`
+          : 'Image Files',
     multiple:
       slug !== 'color-palette-extractor' &&
       slug !== 'color-picker' &&
       slug !== 'background-eraser' &&
       slug !== 'background-remover' &&
-      slug !== 'image-to-svg',
-    maxSizeMb: 50,
+      slug !== 'image-to-svg' &&
+      slug !== 'image-enhancer',
+    maxSizeMb: slug === 'image-enhancer' ? 25 : 50,
     actionLabel:
       slug === 'color-palette-extractor'
         ? 'Extract Palette'
@@ -1986,7 +1880,7 @@ export function getToolWorkspaceProfile(
     fields: buildImageFields(slug, source, target),
     engineLabel:
       slug === 'image-enhancer'
-        ? 'Managed Upscale Pipeline (1×–16×)'
+        ? 'Cloud AI Super-Resolution'
         : isBrowserLive
           ? 'Live Browser Canvas'
           : 'Managed Image Pipeline',
@@ -1994,11 +1888,11 @@ export function getToolWorkspaceProfile(
       slug === 'color-picker'
         ? 'HEX · RGB · HSL · HSV · CMYK'
         : slug === 'image-enhancer'
-          ? '1× → 16×'
+          ? 'PNG · JPEG · WEBP · 2×/4×'
           : slug === 'background-eraser'
-            ? 'MASK · PNG'
+            ? 'MASK · PNG · WEBP'
             : slug === 'background-remover'
-              ? 'COLOR KEY · PNG'
+              ? 'COLOR KEY · PNG · WEBP'
               : slug === 'image-to-svg'
               ? 'RASTER → SVG'
               : undefined,

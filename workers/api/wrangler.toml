@@ -25,6 +25,27 @@ TOOLS_UPLOAD_TTL_SEC = "600"
 TOOLS_DOWNLOAD_TTL_SEC = "300"
 TOOLS_JOB_TTL_HOURS = "24"
 TOOLS_PROCESSOR_LEASE_SEC = "90"
+# --- AI tools (Phase 2D/2E) — DISABLED by default ---
+# Leave all AI flags unset/off in production until the owner approves provider billing,
+# commercial usage terms, Worker AI binding verification and final credit prices.
+# The frontend still works offline via Local Color Key when AI is disabled; the capability
+# endpoint then reports `disabled`.
+# TOOLS_AI_BG_REMOVAL_ENABLED = "false"
+# TOOLS_AI_BG_REMOVAL_CREDIT_COST = ""          # required positive integer before AI can run
+# TOOLS_AI_BG_REMOVAL_PROVIDER_COST_USD = "0.018"
+# TOOLS_AI_ENHANCE_ENABLED = "false"            # UI intentionally not enabled yet
+# TOOLS_AI_ENHANCE_CREDIT_COST = ""
+# TOOLS_AI_ENHANCE_PROVIDER_COST_USD = ""
+# TOOLS_AI_RATE_LIMIT_MAX = "10"
+# TOOLS_AI_RATE_LIMIT_WINDOW_SEC = "60"
+# TOOLS_AI_PROVIDER_TIMEOUT_SEC = "60"
+# TOOLS_AI_ENHANCE_ENDPOINT = "https://<private-gpu-endpoint>"
+# TOOLS_AI_ENHANCE_TILE_SIZE = "512"
+# TOOLS_AI_ENHANCE_TILE_OVERLAP = "32"
+# Cloudflare Workers AI binding (required for Bria RMBG 3.0 background removal):
+# [ai]
+# binding = "AI"
+
 # Fill these in for the private temporary bucket before enabling tools in production:
 # TOOLS_R2_ENDPOINT = "https://<account-id>.r2.cloudflarestorage.com"
 # TOOLS_R2_BUCKET = "nyrven-tools-temp"

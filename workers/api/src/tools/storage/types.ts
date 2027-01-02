@@ -15,7 +15,14 @@ export interface ObjectHead {
   contentType?: string;
 }
 
+export interface StoredObject {
+  bytes: Uint8Array;
+  contentType?: string;
+}
+
 export interface ObjectStorage {
+  putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  getObject(key: string): Promise<StoredObject | null>;
   createUploadUrl(input: {
     key: string;
     contentType: string;

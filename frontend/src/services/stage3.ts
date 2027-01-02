@@ -158,6 +158,20 @@ const CATEGORY_DEFAULT_COST: Record<ToolCategory, number> = {
   developer: 5,
 };
 
+/**
+ * Tools whose real credit price is not the category placeholder:
+ * - Background Eraser / Background Remover Local Color Key run browser-local
+ *   and never charge credits.
+ * - Image Enhancer runs as a cloud AI operation whose authoritative price comes
+ *   from the Worker capability (`creditCost`), never from this catalog. An
+ *   unset catalog cost must read as "Pricing Not Configured", not free.
+ */
+const NON_CATALOG_PRICED_TOOL_IDS = new Set([
+  'background-eraser',
+  'background-remover',
+  'image-enhancer',
+]);
+
 function defaultProcessingModeForTool(processingNote: string, cat: ToolCategory): ToolProcessingMode {
   const lower = processingNote.toLowerCase();
   if (lower.includes('server') || lower.includes('worker') || lower.includes('ffmpeg')) {
@@ -181,7 +195,11 @@ export const DEFAULT_TOOL_CATALOG: ToolCatalogEntry[] = TOOLS.map((tool) => {
       ? 'Server'
       : defaultProcessingModeForTool(tool.processingNote, tool.category),
     workspaceType: CATEGORY_WORKSPACE_MAP[tool.category],
-    creditCost: isPhase1ServerTool ? 10 : CATEGORY_DEFAULT_COST[tool.category],
+    creditCost: isPhase1ServerTool
+      ? 10
+      : NON_CATALOG_PRICED_TOOL_IDS.has(tool.slug)
+        ? 0
+        : CATEGORY_DEFAULT_COST[tool.category],
     xpReward: isPhase1ServerTool ? 5 : tool.category === 'media' ? 10 : 5,
   };
 });

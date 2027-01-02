@@ -79,6 +79,32 @@ export class R2ObjectStorage implements ObjectStorage {
     };
   }
 
+  async putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void> {
+    const res = await this.client.fetch(this.objectUrl(key, 'path').toString(), {
+      method: 'PUT',
+      headers: { 'Content-Type': contentType },
+      body: bytes as unknown as BodyInit,
+    });
+    if (!res.ok) {
+      throw new Error(`R2 PUT failed with HTTP ${res.status}.`);
+    }
+  }
+
+  async getObject(key: string): Promise<{ bytes: Uint8Array; contentType?: string } | null> {
+    const res = await this.client.fetch(this.objectUrl(key, 'path').toString(), {
+      method: 'GET',
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new Error(`R2 GET failed with HTTP ${res.status}.`);
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return {
+      bytes,
+      contentType: res.headers.get('Content-Type') || undefined,
+    };
+  }
+
   async head(key: string): Promise<ObjectHead | null> {
     const res = await this.client.fetch(this.objectUrl(key, 'path').toString(), {
       method: 'HEAD',

@@ -1,3 +1,4 @@
+import { AI_EXPOSED_HEADERS } from '@nyrven/tools-contract';
 import type { Env } from '../types/env';
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
@@ -41,7 +42,7 @@ export function buildSecurityHeaders(allowedOrigin: string | null): Headers {
     headers.set('Access-Control-Allow-Origin', allowedOrigin);
     headers.set('Access-Control-Allow-Methods', ALLOWED_METHODS);
     headers.set('Access-Control-Allow-Headers', ALLOWED_HEADERS);
-    headers.set('Access-Control-Expose-Headers', 'X-Request-Id');
+    headers.set('Access-Control-Expose-Headers', AI_EXPOSED_HEADERS.join(', '));
     headers.set('Access-Control-Max-Age', MAX_AGE_SECONDS);
   }
 

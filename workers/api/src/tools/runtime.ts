@@ -1,5 +1,7 @@
 import type { Env } from '../types/env';
 import { parseServiceAccount } from '../utils/authCrypto';
+import { CloudflareRmbgProvider, PrivateGpuEnhanceProvider } from './ai/providers';
+import { defaultAiLogger, type AiLogger, type AiProviders } from './ai/types';
 import { loadToolsConfig, type ToolsConfig } from './config';
 import { TOOL_ERROR_CODES, ToolsError } from './errors';
 import { LocalObjectStorage } from './storage/local';
@@ -14,12 +16,16 @@ export interface ToolsRuntime {
   store: DocStore;
   storage: ObjectStorage;
   now: () => number;
+  aiProviders: AiProviders;
+  logger: AiLogger;
 }
 
 export interface ToolsRuntimeOverrides {
   now?: () => number;
   store?: DocStore;
   storage?: ObjectStorage;
+  aiProviders?: Partial<AiProviders>;
+  logger?: AiLogger;
 }
 
 export function createToolsRuntime(env: Env, overrides: ToolsRuntimeOverrides = {}): ToolsRuntime {
@@ -70,7 +76,36 @@ export function createToolsRuntime(env: Env, overrides: ToolsRuntimeOverrides = 
     }
   }
 
-  return { config, store, storage, now };
+  const defaultRmbg =
+    config.ai.backgroundRemoval.providerConfigured && env.AI
+      ? new CloudflareRmbgProvider(env.AI)
+      : null;
+  const defaultEnhance =
+    config.ai.enhance.providerConfigured && config.ai.enhanceEndpoint && config.ai.enhanceToken
+      ? new PrivateGpuEnhanceProvider({
+          endpoint: config.ai.enhanceEndpoint,
+          token: config.ai.enhanceToken,
+        })
+      : null;
+  const aiProviders: AiProviders = {
+    backgroundRemoval:
+      overrides.aiProviders && overrides.aiProviders.backgroundRemoval !== undefined
+        ? overrides.aiProviders.backgroundRemoval
+        : defaultRmbg,
+    enhance:
+      overrides.aiProviders && overrides.aiProviders.enhance !== undefined
+        ? overrides.aiProviders.enhance
+        : defaultEnhance,
+  };
+
+  return {
+    config,
+    store,
+    storage,
+    now,
+    aiProviders,
+    logger: overrides.logger ?? defaultAiLogger,
+  };
 }
 
 const RUNTIME_CACHE_KEY = '__nyrvenToolsRuntimeCache';

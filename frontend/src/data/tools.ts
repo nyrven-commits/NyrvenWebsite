@@ -45,9 +45,9 @@ const RAW_TOOLS: Array<{ name: string; category: ToolCategory; icon: string; des
   { name: 'Image Cropper', category: 'image', icon: 'crop', description: 'Crop images using preset or custom ratios.' },
   { name: 'Image Rotator', category: 'image', icon: 'rotate_right', description: 'Rotate images by 90°, 180°, or custom angle.' },
   { name: 'Image Flipper', category: 'image', icon: 'flip', description: 'Flip images horizontally or vertically.' },
-  { name: 'Image Enhancer', category: 'image', icon: 'auto_fix_high', description: 'Upscale and sharpen images from 1× up to 16× resolution.' },
-  { name: 'Background Remover', category: 'image', icon: 'layers_clear', description: 'Remove photo backgrounds automatically.' },
-  { name: 'Background Eraser', category: 'image', icon: 'ink_eraser', description: 'Brush away unwanted backgrounds manually with a precision eraser.' },
+  { name: 'Image Enhancer', category: 'image', icon: 'auto_fix_high', description: 'Cloud AI super-resolution with Real-ESRGAN models at native 2× or 4× for photos and anime-style illustrations.' },
+  { name: 'Background Remover', category: 'image', icon: 'layers_clear', description: 'Remove photo backgrounds with the browser-local Color Key engine, or switch to optional cloud AI segmentation.' },
+  { name: 'Background Eraser', category: 'image', icon: 'ink_eraser', description: 'Erase backgrounds manually with a pixel brush, restore tool, and color-region magic erase — all locally in your browser.' },
   { name: 'Image to SVG', category: 'image', icon: 'gesture', description: 'Trace raster images into scalable vector SVG graphics.' },
   { name: 'Color Palette Extractor', category: 'image', icon: 'palette', description: 'Extract dominant HEX colors from an image.' },
   { name: 'Color Picker', category: 'image', icon: 'colorize', description: 'Pick, tune, and copy colors across HEX, RGB, HSL, HSV, and CMYK.' },
@@ -163,7 +163,7 @@ export const DEPRECATED_TOOL_SLUGS = new Set([
 ]);
 
 const PROCESSING_NOTE: Record<ToolCategory, string> = {
-  image: 'Browser-local where supported; heavy upscaling/segmentation uses managed processing.',
+  image: 'Browser-local engines; cloud AI background removal and super-resolution use managed processing only when enabled.',
   document: 'Client-side where supported; office conversions use dedicated document engines.',
   media: 'Dedicated workspace & encoding runner planned for Phase 5.',
   developer: 'Runs locally in your browser with zero server upload.',
@@ -177,10 +177,22 @@ export const TOOL_CATEGORIES: Array<{ id: 'all' | ToolCategory; label: string }>
   { id: 'developer', label: 'Developer & Text' },
 ];
 
+/**
+ * Per-tool overrides for tools whose real processing location differs from the
+ * category note. The Image Enhancer never runs locally: its super-resolution is
+ * a cloud AI operation on the managed worker service, offered only when the
+ * backend reports the enhance capability as enabled and configured.
+ */
+const PROCESSING_NOTE_OVERRIDES: Partial<Record<string, string>> = {
+  'image-enhancer':
+    'Cloud AI super-resolution via the managed worker service; offered only when the AI capability is enabled and configured.',
+};
+
 export const TOOLS: ToolItem[] = RAW_TOOLS.map((tool) => ({
   ...tool,
   slug: toSlug(tool.name),
-  processingNote: PROCESSING_NOTE[tool.category],
+  processingNote:
+    PROCESSING_NOTE_OVERRIDES[toSlug(tool.name)] ?? PROCESSING_NOTE[tool.category],
 }));
 
 export function getToolBySlug(slug: string): ToolItem | undefined {
